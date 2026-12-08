@@ -33,7 +33,7 @@ h1{margin:0;font:700 clamp(28px,4vw,40px)/1.05 'Playfair Display',serif;text-wra
 <div class="band">
 <header>
 <div><h1>Ecogood booth receipts</h1><div class="sub">World Bazaar Festival 2026 · prices in PHP</div></div>
-<div id="dbstate">Saved on this device</div>
+<div id="dbstate">Connecting…</div>
 </header>
 </div>
 
@@ -166,6 +166,7 @@ const pad=n=>String(n).padStart(2,'0');
 const saveFile=(name,data,type)=>{const u=URL.createObjectURL(new Blob(['\ufeff'+data],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);};
 const localDay=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 
+const API='https://script.google.com/macros/s/AKfycbxG4Y0sxS_vtw5wp6A-DIsaUKUJaW4SqlhtAW5ntnr-ml3pmGmmJIfY9p8zsyBhWDeScA/exec';
 let cart={};let pay='Cash';let db=null;let sales=[];let unsub=null;let last=null;
 
 $('#menu').innerHTML=MENU.map(g=>`<div class="grp"><h2>${g.g}</h2><div class="grid">${g.items.map(([id,n,p,s])=>`<button type="button" class="it${s?' sig':''}" data-add="${id}"><b>${n}</b><span>${p===29||p===69?'+':''}${peso(p)}</span></button>`).join('')}</div></div>`).join('');
@@ -208,10 +209,35 @@ function showSlip(s){
  $('#slipband').scrollIntoView({behavior:'smooth',block:'start'});
 }
 
+const loadQ=()=>{try{return JSON.parse(localStorage.getItem('ecogood-queue')||'[]');}catch(e){return [];}};
+const saveQ=q=>{try{localStorage.setItem('ecogood-queue',JSON.stringify(q));}catch(e){}};
+const setState=t=>{$('#dbstate').textContent=t;};
+let flushing=false;
+async function flush(){
+ if(flushing)return;flushing=true;
+ try{let q=loadQ();
+  while(q.length){
+   const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(q[0])});
+   const j=await r.json();if(!j.ok)throw new Error('bad');
+   q=loadQ();q.shift();saveQ(q);
+  }
+  setState('Online · shared with your team');
+ }catch(e){const n=loadQ().length;setState(n?'Offline · '+n+' waiting to send':'Offline');}
+ finally{flushing=false;}
+}
+async function pull(){
+ try{
+  const r=await fetch(API+'?action=list&day='+encodeURIComponent(dayInput.value));const j=await r.json();
+  let list=j.sales||[];const q=loadQ();
+  q.forEach(it=>{if(it.action==='add'&&!list.some(x=>x.id===it.sale.id))list.push(it.sale);});
+  q.forEach(it=>{if(it.action==='void'){const x=list.find(y=>y.id===it.id);if(x)x.void=it.void;}});
+  sales=list;renderDay();
+  const n=q.length;setState(n?'Online · '+n+' waiting to send':'Online · updated '+new Date().toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit'}));
+ }catch(e){setState('Offline · showing saved data');}
+}
 async function save(s){
- if(db){await db.doc('sales/'+s.id).set(s);return;}
- const all=loadLocal();all.push(s);try{localStorage.setItem('ecogood-sales',JSON.stringify(all));}catch(e){}
- sales=all;renderDay();
+ sales.push(s);renderDay();
+ const q=loadQ();q.push({action:'add',sale:s});saveQ(q);flush();
 }
 function loadLocal(){try{return JSON.parse(localStorage.getItem('ecogood-sales')||'[]');}catch(e){return [];}}
 
@@ -233,9 +259,8 @@ $('#print').addEventListener('click',()=>window.print());
 
 async function voidSale(id){
  const s=sales.find(x=>x.id===id);if(!s)return;
- const ns=Object.assign({},s,{void:!s.void});
- try{if(db)await db.doc('sales/'+id).set(ns);else{const all=loadLocal().map(x=>x.id===id?ns:x);localStorage.setItem('ecogood-sales',JSON.stringify(all));sales=all;renderDay();}}
- catch(e){$('#msg').className='msg err';$('#msg').textContent='Could not update that sale.';}
+ s.void=!s.void;renderDay();
+ const q=loadQ();q.push({action:'void',id,void:s.void});saveQ(q);flush();
 }
 
 const dayInput=$('#day');dayInput.value=localDay(new Date());
@@ -252,7 +277,7 @@ function renderDay(){
  $('#rows').innerHTML=list.map(s=>`<tr class="${s.void?'void':''}"><td>${esc(s.when.slice(11))}</td><td>${esc(s.no)}</td><td>${s.lines.map(l=>esc(l.q+'× '+l.n)).join('<br>')}</td><td>${esc(s.pay)}</td><td class="num">${esc(peso(s.total))}</td><td><button type="button" class="ghost" data-void="${esc(s.id)}">${s.void?'Restore':'Void'}</button></td></tr>`).join('');
  $('#nosales').hidden=list.length>0;
 }
-dayInput.addEventListener('change',renderDay);
+dayInput.addEventListener('change',()=>{sales=[];renderDay();pull();});
 $('#csv').addEventListener('click',async()=>{
  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
  const rows=[['Receipt','Date time','Item','Qty','Unit price','Line total','Receipt total','Discount','Payment','Voided']];
@@ -261,7 +286,7 @@ $('#csv').addEventListener('click',async()=>{
 saveFile('sales-'+dayInput.value+'.csv',data,'text/csv');
 });
 
-render();sales=loadLocal();renderDay();
+render();renderDay();setState('Connecting…');flush().then(pull);setInterval(()=>{flush().then(pull);},20000);
 }
 </script>
 </body>
