@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ecogood booth receipts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quick, calm, counter-side tool for busy staff.
+   IDEA: a café register beside a thermal paper slip.
+   PICTURE: the live receipt slip itself, growing as items are tapped.
+   COLOUR and TYPE: cream ground, espresso ink, matcha accent, caramel price tags; Be Vietnam Pro, Playfair for the name, Plex Mono on the slip.
+   LAYOUT: menu buttons left, order + slip right, day's sales below; stacks on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#F7F1E8,#1C140F);--card:light-dark(#FFFFFF,#2A1E16);--ink:light-dark(#2B1D14,#F3E9DD);--mute:light-dark(#6B5646,#BCA893);--line:light-dark(#E2D5C5,#4A3A2E);--acc:light-dark(#4E7A4A,#8DBB84);--tag:light-dark(#E8B86B,#E8B86B);--paper:#FFFDF8;--paperInk:#2B1D14}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Be Vietnam Pro',system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.band{padding:clamp(16px,3vw,32px) max(4vw,14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 20px;border-bottom:2px solid var(--ink);padding-bottom:12px}
+h1{margin:0;font:700 clamp(28px,4vw,40px)/1.05 'Playfair Display',serif;text-wrap:balance}
+.sub{color:var(--mute);font-size:14px}
+#dbstate{font-size:13px;color:var(--mute)}
+</style>
+<div class="band">
+<header>
+<div><h1>Ecogood booth receipts</h1><div class="sub">World Bazaar Festival 2026 · prices in PHP</div></div>
+<div id="dbstate">Saved on this device</div>
+</header>
+</div>
+
+<style>
+.pos{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.pos{grid-template-columns:minmax(0,1fr)}}
+.grp h2{font-size:15px;margin:14px 0 8px;color:var(--mute);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.it{min-height:74px;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between;gap:4px;transition:transform .08s}
+.it:active{transform:scale(.97)}
+.it b{font-weight:600;font-size:15px;line-height:1.25}
+.it span{font-weight:700;color:var(--acc)}
+.it.sig{border-color:var(--acc)}
+</style>
+<div class="band" style="padding-top:0">
+<div class="pos">
+<section aria-label="Menu" id="menu"></section>
+
+<style>
+.order{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px;position:sticky;top:12px}
+@media(max-width:860px){.order{position:static}}
+.order h2{margin:0;font-size:18px}
+.empty{color:var(--mute);font-size:14px;padding:8px 0}
+.ln{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}
+.ln .n{font-size:15px}.ln .p{font-weight:600;white-space:nowrap;text-align:right;min-width:64px}
+.qty{display:flex;align-items:center;gap:4px}
+.qty button{width:36px;height:36px;border-radius:10px;border:1.5px solid var(--line);background:transparent;font-weight:700}
+.qty output{min-width:22px;text-align:center}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.row label{font-size:14px;color:var(--mute)}
+.row input{width:120px;height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:transparent;text-align:right;font-size:16px}
+.total{font-size:28px;font-weight:700}
+.pay{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pay button{height:44px;border-radius:10px;border:1.5px solid var(--line);background:transparent;font-weight:600}
+.pay button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.go{height:52px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:700;font-size:17px}
+.go:disabled{opacity:.45;cursor:not-allowed}
+.ghost{height:44px;border-radius:10px;border:1.5px solid var(--line);background:transparent;font-weight:600;padding:0 14px}
+.msg{font-size:14px;min-height:20px}
+.msg.err{color:#B3261E}
+</style>
+<aside class="order" aria-label="Current order">
+<div class="row"><h2>Current order</h2><button class="ghost" id="clear" type="button">Clear</button></div>
+<div id="lines"></div>
+<div class="row"><label for="disc">Discount (₱)</label><input id="disc" type="number" inputmode="numeric" min="0" step="1" value="0"></div>
+<div class="row"><span>Total</span><span class="total" id="total">₱0</span></div>
+<div class="pay" role="group" aria-label="Payment method">
+<button type="button" data-pay="Cash" aria-pressed="true">Cash</button>
+<button type="button" data-pay="GCash" aria-pressed="false">GCash</button>
+<button type="button" data-pay="Maya" aria-pressed="false">Maya</button>
+</div>
+<div class="row" id="cashrow"><label for="cash">Cash received (₱)</label><input id="cash" type="number" inputmode="numeric" min="0" step="1"></div>
+<div class="row" id="changerow"><span>Change</span><strong id="change">₱0</strong></div>
+<button class="go" id="done" type="button" disabled>Complete sale &amp; make receipt</button>
+<div class="msg" id="msg" role="status"></div>
+</aside>
+</div>
+</div>
+
+<style>
+.slipwrap{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:700px){.slipwrap{grid-template-columns:minmax(0,1fr)}}
+.slip{background:var(--paper);color:var(--paperInk);font:14px/1.5 'IBM Plex Mono',monospace;padding:20px 18px 26px;border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.18);-webkit-mask:radial-gradient(circle 6px at 50% 100%,transparent 98%,#000) 50% 100%/14px 100% repeat-x}
+.slip h3{font:700 18px/1.2 'Be Vietnam Pro',sans-serif;text-align:center;margin:0 0 2px}
+.slip .c{text-align:center}
+.slip hr{border:0;border-top:1.5px dashed #9C8A78;margin:10px 0}
+.slip .r{display:flex;justify-content:space-between;gap:8px}
+.slip .r span:last-child{white-space:nowrap}
+.slip .big{font-weight:600;font-size:16px}
+.slip .note{font-size:12px;text-align:center;color:#5A4636}
+.slipside{display:flex;flex-direction:column;gap:10px}
+.slipside p{margin:0;color:var(--mute);font-size:14px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+@media print{@page{size:80mm auto;margin:3mm}body{background:#fff}body>*:not(#slipband){display:none!important}#slipband{display:block!important;padding:0}.slipwrap{display:block}.slipside{display:none}.slip{box-shadow:none;-webkit-mask:none;padding:0;width:74mm;font-size:12px}}
+</style>
+<div class="band" style="padding-top:0" id="slipband" hidden>
+<div class="slipwrap">
+<div class="slip" id="slip" aria-live="polite"></div>
+<div class="slipside">
+<h2 style="margin:0;font-size:18px">Receipt ready</h2>
+<p>Print the slip, show it to the customer, or download a copy.</p>
+<div class="btns"><button class="ghost" id="print" type="button">Print receipt</button><button class="ghost" id="dl" type="button">Download receipt</button><button class="ghost" id="copy" type="button">Copy text</button><button class="ghost" id="newo" type="button">New order</button></div>
+<div class="msg" id="slipmsg" role="status"></div>
+</div>
+</div>
+</div>
+
+<style>
+.day h2{margin:0 0 4px;font-size:20px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}
+.kpi{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}
+.kpi small{display:block;color:var(--mute);font-size:13px}
+.kpi strong{font-size:clamp(20px,3vw,26px)}
+.bars{display:flex;flex-direction:column;gap:6px;margin:8px 0 16px}
+.bar{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--acc)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+td.num,th.num{text-align:right;white-space:nowrap}
+tr.void td{color:var(--mute);text-decoration:line-through}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.tools input{height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:transparent}
+</style>
+<section class="band day" aria-label="Sales for the day">
+<div class="tools">
+<div><h2>Sales</h2><div class="sub" id="daylabel"></div></div>
+<div class="btns"><input type="date" id="day" aria-label="Day"><button class="ghost" id="csv" type="button">Export CSV</button></div>
+</div>
+<div class="kpis" id="kpis"></div>
+<div class="bars" id="bars"></div>
+<div class="scroll"><table><thead><tr><th>Time</th><th>Receipt</th><th>Items</th><th>Pay</th><th class="num">Total</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="sub" id="nosales">No sales recorded for this day yet.</p>
+</section>
+
+<script>
+{
+const MENU=[
+ {g:'Coffee',items:[['cf-den','Black Coffee',149],['cf-sua','Milk Coffee',169],['cf-muoi','Salted Cream Coffee',189,1],['cf-trung','Egg Coffee',189,1]]},
+ {g:'Matcha',items:[['mt-latte','Matcha Latte',185,1],['mt-muoi','Salted Cream Matcha',199],['mt-trung','Egg Cream Matcha',199]]},
+ {g:'Cacao',items:[['cc-sua','Iced Cacao Milk',179],['cc-muoi','Salted Cream Cacao',195],['cc-trung','Egg Cream Cacao',199]]},
+ {g:'Snacks & add-ons',items:[['bq','Biscuit Sticks & Egg Cream',89],['cone','Edible cone cup upgrade',29],['combo','Combo: biscuit sticks with a drink',69],['family','Family Pack (4 drinks)',699]]}
+];
+const ITEMS={};MENU.forEach(g=>g.items.forEach(([id,n,p,s])=>ITEMS[id]={id,n,p,s,g:g.g}));
+const DRINK_GROUPS=['Coffee','Matcha','Cacao'];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const peso=n=>'₱'+Math.round(n).toLocaleString('en-PH');
+const pad=n=>String(n).padStart(2,'0');
+const saveFile=(name,data,type)=>{const u=URL.createObjectURL(new Blob(['\ufeff'+data],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);};
+const localDay=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+
+let cart={};let pay='Cash';let db=null;let sales=[];let unsub=null;let last=null;
+
+$('#menu').innerHTML=MENU.map(g=>`<div class="grp"><h2>${g.g}</h2><div class="grid">${g.items.map(([id,n,p,s])=>`<button type="button" class="it${s?' sig':''}" data-add="${id}"><b>${n}</b><span>${p===29||p===69?'+':''}${peso(p)}</span></button>`).join('')}</div></div>`).join('');
+
+function totals(){
+ let sub=0,cups=0;for(const id in cart){const it=ITEMS[id];sub+=it.p*cart[id];if(DRINK_GROUPS.includes(it.g))cups+=cart[id];if(id==='family')cups+=4*cart[id];}
+ const disc=Math.max(0,Math.min(sub,Number($('#disc').value)||0));
+ return {sub,disc,total:sub-disc,cups};
+}
+function render(){
+ const ids=Object.keys(cart);
+ $('#lines').innerHTML=ids.length?ids.map(id=>{const it=ITEMS[id];return `<div class="ln"><div class="n">${it.n}</div><div class="qty"><button type="button" data-dec="${id}" aria-label="Remove one ${it.n}">−</button><output>${cart[id]}</output><button type="button" data-add="${id}" aria-label="Add one ${it.n}">+</button></div><div class="p">${peso(it.p*cart[id])}</div></div>`}).join(''):'<div class="empty">Tap items on the menu to start an order.</div>';
+ const t=totals();$('#total').textContent=peso(t.total);
+ const cash=Number($('#cash').value)||0;
+ $('#cashrow').hidden=$('#changerow').hidden=pay!=='Cash';
+ $('#change').textContent=cash>=t.total?peso(cash-t.total):'—';
+ $('#done').disabled=!ids.length||(pay==='Cash'&&$('#cash').value!==''&&cash<t.total);
+}
+document.addEventListener('click',e=>{
+ const a=e.target.closest('[data-add]');if(a){const id=a.dataset.add;cart[id]=(cart[id]||0)+1;render();return;}
+ const d=e.target.closest('[data-dec]');if(d){const id=d.dataset.dec;if(--cart[id]<=0)delete cart[id];render();return;}
+ const p=e.target.closest('[data-pay]');if(p){pay=p.dataset.pay;document.querySelectorAll('[data-pay]').forEach(b=>b.setAttribute('aria-pressed',b===p));render();return;}
+ const v=e.target.closest('[data-void]');if(v){voidSale(v.dataset.void);}
+});
+$('#disc').addEventListener('input',render);$('#cash').addEventListener('input',render);
+$('#clear').addEventListener('click',()=>{cart={};$('#disc').value=0;$('#cash').value='';$('#msg').textContent='';render();});
+
+function slipText(s){
+ const L=[];L.push('ECOGOOD','Vietnamese Coffee Bar','World Bazaar Festival 2026','Receipt '+s.no,s.when,'--------------------------------');
+ s.lines.forEach(l=>L.push(`${l.q} x ${l.n}`.padEnd(24)+peso(l.q*l.p).padStart(8)));
+ L.push('--------------------------------','Subtotal'.padEnd(24)+peso(s.sub).padStart(8));
+ if(s.disc)L.push('Discount'.padEnd(24)+('-'+peso(s.disc)).padStart(8));
+ L.push('TOTAL'.padEnd(24)+peso(s.total).padStart(8),'Paid by '+s.pay+(s.pay==='Cash'&&s.cash?` · cash ${peso(s.cash)} · change ${peso(s.change)}`:''),'--------------------------------','Acknowledgement receipt only.','Not a BIR official receipt.','Salamat po! Cảm ơn!');
+ return L.join('\n');
+}
+function showSlip(s){
+ last=s;
+ $('#slip').innerHTML=`<h3>ECOGOOD</h3><div class="c">Vietnamese Coffee Bar</div><div class="c">World Bazaar Festival 2026</div><hr><div class="r"><span>Receipt</span><span>${esc(s.no)}</span></div><div class="r"><span>Date</span><span>${esc(s.when)}</span></div><hr>${s.lines.map(l=>`<div class="r"><span>${esc(l.q)} × ${esc(l.n)}</span><span>${esc(peso(l.q*l.p))}</span></div>`).join('')}<hr><div class="r"><span>Subtotal</span><span>${esc(peso(s.sub))}</span></div>${s.disc?`<div class="r"><span>Discount</span><span>−${esc(peso(s.disc))}</span></div>`:''}<div class="r big"><span>TOTAL</span><span>${esc(peso(s.total))}</span></div><div class="r"><span>Paid by</span><span>${esc(s.pay)}</span></div>${s.pay==='Cash'&&s.cash?`<div class="r"><span>Cash</span><span>${esc(peso(s.cash))}</span></div><div class="r"><span>Change</span><span>${esc(peso(s.change))}</span></div>`:''}<hr><div class="note">Acknowledgement receipt only · not a BIR official receipt</div><div class="note">Salamat po! Cảm ơn!</div>`;
+ $('#slipband').hidden=false;$('#slipmsg').textContent='';
+ $('#slipband').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+async function save(s){
+ if(db){await db.doc('sales/'+s.id).set(s);return;}
+ const all=loadLocal();all.push(s);try{localStorage.setItem('ecogood-sales',JSON.stringify(all));}catch(e){}
+ sales=all;renderDay();
+}
+function loadLocal(){try{return JSON.parse(localStorage.getItem('ecogood-sales')||'[]');}catch(e){return [];}}
+
+$('#done').addEventListener('click',async()=>{
+ const t=totals();const now=new Date();const cash=Number($('#cash').value)||0;
+ const s={id:now.getTime().toString(36)+Math.random().toString(36).slice(2,5),
+  no:'WBF-'+pad(now.getMonth()+1)+pad(now.getDate())+'-'+pad(now.getHours())+pad(now.getMinutes())+pad(now.getSeconds()),
+  day:localDay(now),when:localDay(now)+' '+pad(now.getHours())+':'+pad(now.getMinutes()),ts:now.getTime(),
+  lines:Object.keys(cart).map(id=>({id,n:ITEMS[id].n,p:ITEMS[id].p,q:cart[id]})),
+  sub:t.sub,disc:t.disc,total:t.total,cups:t.cups,pay,cash:pay==='Cash'?cash:0,change:pay==='Cash'&&cash>=t.total?cash-t.total:0,void:false};
+ $('#done').disabled=true;$('#msg').className='msg';$('#msg').textContent='Saving…';
+ try{await save(s);$('#msg').textContent='Saved '+s.no;showSlip(s);cart={};$('#disc').value=0;$('#cash').value='';render();}
+ catch(e){$('#msg').className='msg err';$('#msg').textContent='Could not save the sale. Check the connection and try again.';render();}
+});
+$('#newo').addEventListener('click',()=>{$('#slipband').hidden=true;$('#msg').textContent='';window.scrollTo({top:0,behavior:'smooth'});});
+$('#copy').addEventListener('click',async()=>{if(!last)return;try{await navigator.clipboard.writeText(slipText(last));$('#slipmsg').textContent='Copied.';}catch(e){$('#slipmsg').textContent='Copy is not available here.';}});
+$('#dl').addEventListener('click',()=>{if(!last)return;saveFile(last.no+'.txt',slipText(last),'text/plain');$('#slipmsg').textContent='Receipt saved.';});
+$('#print').addEventListener('click',()=>window.print());
+
+async function voidSale(id){
+ const s=sales.find(x=>x.id===id);if(!s)return;
+ const ns=Object.assign({},s,{void:!s.void});
+ try{if(db)await db.doc('sales/'+id).set(ns);else{const all=loadLocal().map(x=>x.id===id?ns:x);localStorage.setItem('ecogood-sales',JSON.stringify(all));sales=all;renderDay();}}
+ catch(e){$('#msg').className='msg err';$('#msg').textContent='Could not update that sale.';}
+}
+
+const dayInput=$('#day');dayInput.value=localDay(new Date());
+function daySales(){return sales.filter(s=>s.day===dayInput.value).sort((a,b)=>b.ts-a.ts);}
+function renderDay(){
+ const list=daySales();const ok=list.filter(s=>!s.void);
+ const rev=ok.reduce((a,s)=>a+s.total,0),cups=ok.reduce((a,s)=>a+(s.cups||0),0);
+ const by=m=>ok.filter(s=>s.pay===m).reduce((a,s)=>a+s.total,0);
+ $('#daylabel').textContent=new Date(dayInput.value+'T00:00').toLocaleDateString('en-PH',{weekday:'long',day:'numeric',month:'long'});
+ $('#kpis').innerHTML=[['Revenue',peso(rev)],['Receipts',ok.length],['Drinks',cups],['Cash',peso(by('Cash'))],['GCash',peso(by('GCash'))],['Maya',peso(by('Maya'))]].map(([k,v])=>`<div class="kpi"><small>${k}</small><strong>${esc(v)}</strong></div>`).join('');
+ const cnt={};ok.forEach(s=>s.lines.forEach(l=>cnt[l.n]=(cnt[l.n]||0)+l.q));
+ const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,6);const mx=top.length?top[0][1]:1;
+ $('#bars').innerHTML=top.map(([n,q])=>`<div class="bar"><span>${esc(n)}</span><i style="width:${Math.max(4,q/mx*100)}%"></i><span>${esc(q)}</span></div>`).join('');
+ $('#rows').innerHTML=list.map(s=>`<tr class="${s.void?'void':''}"><td>${esc(s.when.slice(11))}</td><td>${esc(s.no)}</td><td>${s.lines.map(l=>esc(l.q+'× '+l.n)).join('<br>')}</td><td>${esc(s.pay)}</td><td class="num">${esc(peso(s.total))}</td><td><button type="button" class="ghost" data-void="${esc(s.id)}">${s.void?'Restore':'Void'}</button></td></tr>`).join('');
+ $('#nosales').hidden=list.length>0;
+}
+dayInput.addEventListener('change',renderDay);
+$('#csv').addEventListener('click',async()=>{
+ const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+ const rows=[['Receipt','Date time','Item','Qty','Unit price','Line total','Receipt total','Discount','Payment','Voided']];
+ daySales().forEach(s=>s.lines.forEach(l=>rows.push([s.no,s.when,l.n,l.q,l.p,l.q*l.p,s.total,s.disc,s.pay,s.void?'yes':'no'])));
+ const data=rows.map(r=>r.map(q).join(',')).join('\n');
+saveFile('sales-'+dayInput.value+'.csv',data,'text/csv');
+});
+
+render();sales=loadLocal();renderDay();
+}
+</script>
+</body>
+</html>
