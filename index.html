@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ecogood booth receipts</title>
+<title>Ecogood – Sales &amp; Receipts</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -32,7 +32,7 @@ h1{margin:0;font:700 clamp(28px,4vw,40px)/1.05 'Playfair Display',serif;text-wra
 </style>
 <div class="band">
 <header>
-<div><h1>Ecogood booth receipts</h1><div class="sub">World Bazaar Festival 2026 · prices in PHP</div></div>
+<div><h1>Ecogood – Sales &amp; Receipts</h1><div class="sub">World Bazaar Festival 2026 · prices in PHP</div></div>
 <div id="dbstate">Connecting…</div>
 </header>
 </div>
@@ -195,7 +195,7 @@ $('#disc').addEventListener('input',render);$('#cash').addEventListener('input',
 $('#clear').addEventListener('click',()=>{cart={};$('#disc').value=0;$('#cash').value='';$('#msg').textContent='';render();});
 
 function slipText(s){
- const L=[];L.push('ECOGOOD','Vietnamese Coffee Bar','World Bazaar Festival 2026','Receipt '+s.no,s.when,'--------------------------------');
+ const L=[];L.push('ALL DAY','Vietnamese Coffee · by Ecogood','World Bazaar Festival 2026','Receipt '+s.no,s.when,'--------------------------------');
  s.lines.forEach(l=>L.push(`${l.q} x ${l.n}`.padEnd(24)+peso(l.q*l.p).padStart(8)));
  L.push('--------------------------------','Subtotal'.padEnd(24)+peso(s.sub).padStart(8));
  if(s.disc)L.push('Discount'.padEnd(24)+('-'+peso(s.disc)).padStart(8));
@@ -204,7 +204,7 @@ function slipText(s){
 }
 function showSlip(s){
  last=s;
- $('#slip').innerHTML=`<h3>ECOGOOD</h3><div class="c">Vietnamese Coffee Bar</div><div class="c">World Bazaar Festival 2026</div><hr><div class="r"><span>Receipt</span><span>${esc(s.no)}</span></div><div class="r"><span>Date</span><span>${esc(s.when)}</span></div><hr>${s.lines.map(l=>`<div class="r"><span>${esc(l.q)} × ${esc(l.n)}</span><span>${esc(peso(l.q*l.p))}</span></div>`).join('')}<hr><div class="r"><span>Subtotal</span><span>${esc(peso(s.sub))}</span></div>${s.disc?`<div class="r"><span>Discount</span><span>−${esc(peso(s.disc))}</span></div>`:''}<div class="r big"><span>TOTAL</span><span>${esc(peso(s.total))}</span></div><div class="r"><span>Paid by</span><span>${esc(s.pay)}</span></div>${s.pay==='Cash'&&s.cash?`<div class="r"><span>Cash</span><span>${esc(peso(s.cash))}</span></div><div class="r"><span>Change</span><span>${esc(peso(s.change))}</span></div>`:''}<hr><div class="note">Acknowledgement receipt only · not a BIR official receipt</div><div class="note">Salamat po! Cảm ơn!</div>`;
+ $('#slip').innerHTML=`<h3>ALL DAY</h3><div class="c">Vietnamese Coffee · by Ecogood</div><div class="c">World Bazaar Festival 2026</div><hr><div class="r"><span>Receipt</span><span>${esc(s.no)}</span></div><div class="r"><span>Date</span><span>${esc(s.when)}</span></div><hr>${s.lines.map(l=>`<div class="r"><span>${esc(l.q)} × ${esc(l.n)}</span><span>${esc(peso(l.q*l.p))}</span></div>`).join('')}<hr><div class="r"><span>Subtotal</span><span>${esc(peso(s.sub))}</span></div>${s.disc?`<div class="r"><span>Discount</span><span>−${esc(peso(s.disc))}</span></div>`:''}<div class="r big"><span>TOTAL</span><span>${esc(peso(s.total))}</span></div><div class="r"><span>Paid by</span><span>${esc(s.pay)}</span></div>${s.pay==='Cash'&&s.cash?`<div class="r"><span>Cash</span><span>${esc(peso(s.cash))}</span></div><div class="r"><span>Change</span><span>${esc(peso(s.change))}</span></div>`:''}<hr><div class="note">Acknowledgement receipt only · not a BIR official receipt</div><div class="note">Salamat po! Cảm ơn!</div>`;
  $('#slipband').hidden=false;$('#slipmsg').textContent='';
  $('#slipband').scrollIntoView({behavior:'smooth',block:'start'});
 }
