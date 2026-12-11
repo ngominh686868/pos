@@ -155,14 +155,15 @@ const MENU=[
  {g:'Coffee',items:[['cf-den','Vietnamese Black Coffee',149],['cf-sua','Vietnamese Brown Coffee',169],['cf-muoi','Vietnamese Salted Coffee',189,1],['cf-trung','Vietnamese Egg Coffee',189,1]]},
  {g:'Matcha',items:[['mt-latte','Matcha/Houjicha Latte',185,1],['mt-trung','Egg Cream Matcha',199,1],['mt-muoi','Salted Matcha/Houjicha',199]]},
  {g:'Cocoa',items:[['cc-sua','Milk Cocoa',179],['cc-muoi','Salted Cream Cocoa',195],['cc-trung','Egg Cream Cocoa',199,1]]},
- {g:'Snack & upgrade',items:[['bq','Bread sticks with egg cream',89],['cone','Upgrade: Edible waffle cone cup',60]]}
+ {g:'Snack & upgrade',items:[['bq','Bread sticks with egg cream',89],['cone','Upgrade: Edible waffle cone cup',60]]},
+ {g:'Retail ingredients',items:[['r-egg-c','Egg topping cream powder (Commercial) 1 kg',921],['r-salt-c','Sea salt topping cream powder (Commercial) 1 kg',921],['r-cheese-c','Cheese topping creamer (Commercial) 1 kg',921],['r-coco-c','Coconut powder (Commercial) 1 kg',910],['r-egg-p','Egg Cream Milk Foam (Premium) 1 kg',1228],['r-salt-p','Sea Salt Milk Foam (Premium) 1 kg',1126],['r-mt1','Matcha VN 01 Ceremonial 1 kg',8198],['r-mt2','Matcha VN 02 Specialty 1 kg',3842],['r-mt3','Matcha VN 03 Culinary 1 kg',2509],['r-hj','Hojicha VN 05 1 kg',3842],['r-cc1','Premium Cocoa 01 1 kg',1250],['r-cc2','Commercial Cocoa 02 1 kg',790],['r-rp','Robusta Phin ground 1 kg',807.5],['r-sd','Southern Star condensed milk 380 g',112.5]]}
 ];
 const ITEMS={};MENU.forEach(g=>g.items.forEach(([id,n,p,s])=>ITEMS[id]={id,n,p,s,g:g.g}));
 function W(s){const d=new Date(+s.ts);return isNaN(d)?String(s.when):localDay(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes());}
 const DRINK_GROUPS=['Coffee','Matcha','Cocoa'];
 const $=s=>document.querySelector(s);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const peso=n=>'₱'+Math.round(n).toLocaleString('en-PH');
+const peso=n=>'₱'+(Math.round(n*100)/100).toLocaleString('en-PH',{maximumFractionDigits:2});
 const pad=n=>String(n).padStart(2,'0');
 const saveFile=(name,data,type)=>{const u=URL.createObjectURL(new Blob(['\ufeff'+data],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);};
 const localDay=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
