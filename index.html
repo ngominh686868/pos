@@ -152,13 +152,14 @@ tr.void td{color:var(--mute);text-decoration:line-through}
 <script>
 {
 const MENU=[
- {g:'Coffee',items:[['cf-den','Black Coffee',149],['cf-sua','Milk Coffee',169],['cf-muoi','Salted Cream Coffee',189,1],['cf-trung','Egg Coffee',189,1]]},
- {g:'Matcha',items:[['mt-latte','Matcha Latte',185,1],['mt-muoi','Salted Cream Matcha',199],['mt-trung','Egg Cream Matcha',199]]},
- {g:'Cacao',items:[['cc-sua','Iced Cacao Milk',179],['cc-muoi','Salted Cream Cacao',195],['cc-trung','Egg Cream Cacao',199]]},
- {g:'Snacks & add-ons',items:[['bq','Biscuit Sticks & Egg Cream',89],['cone','Edible cone cup upgrade',29],['combo','Combo: biscuit sticks with a drink',69],['family','Family Pack (4 drinks)',699]]}
+ {g:'Coffee',items:[['cf-den','Vietnamese Black Coffee',149],['cf-sua','Vietnamese Brown Coffee',169],['cf-muoi','Vietnamese Salted Coffee',189,1],['cf-trung','Vietnamese Egg Coffee',189,1]]},
+ {g:'Matcha',items:[['mt-latte','Matcha/Houjicha Latte',185,1],['mt-trung','Egg Cream Matcha',199,1],['mt-muoi','Salted Matcha/Houjicha',199]]},
+ {g:'Cocoa',items:[['cc-sua','Milk Cocoa',179],['cc-muoi','Salted Cream Cocoa',195],['cc-trung','Egg Cream Cocoa',199,1]]},
+ {g:'Snack & upgrade',items:[['bq','Bread sticks with egg cream',89],['cone','Upgrade: Edible waffle cone cup',60]]}
 ];
 const ITEMS={};MENU.forEach(g=>g.items.forEach(([id,n,p,s])=>ITEMS[id]={id,n,p,s,g:g.g}));
-const DRINK_GROUPS=['Coffee','Matcha','Cacao'];
+function W(s){const d=new Date(+s.ts);return isNaN(d)?String(s.when):localDay(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes());}
+const DRINK_GROUPS=['Coffee','Matcha','Cocoa'];
 const $=s=>document.querySelector(s);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const peso=n=>'₱'+Math.round(n).toLocaleString('en-PH');
@@ -169,7 +170,8 @@ const localDay=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const API='https://script.google.com/macros/s/AKfycbxG4Y0sxS_vtw5wp6A-DIsaUKUJaW4SqlhtAW5ntnr-ml3pmGmmJIfY9p8zsyBhWDeScA/exec';
 let cart={};let pay='Cash';let db=null;let sales=[];let unsub=null;let last=null;
 
-$('#menu').innerHTML=MENU.map(g=>`<div class="grp"><h2>${g.g}</h2><div class="grid">${g.items.map(([id,n,p,s])=>`<button type="button" class="it${s?' sig':''}" data-add="${id}"><b>${n}</b><span>${p===29||p===69?'+':''}${peso(p)}</span></button>`).join('')}</div></div>`).join('');
+$('#menu').innerHTML=MENU.map(g=>`<div class="grp"><h2>${g.g}</h2><div class="grid">${g.items.map(([id,n,p,s])=>`<button type="button" class="it${s?' sig':''}" data-add="${id}"><b>${n}</b><span>${id==='cone'?'+':''}${peso(p)}</span></button>`).join('')}</div></div>`).join('')+`<div class="grp"><h2>Other item (retail)</h2><div class="grid" style="grid-template-columns:2fr 1fr auto;align-items:end"><label>Item name<input id="xn" type="text" placeholder="e.g. Matcha can 50 g"></label><label>Price ₱<input id="xp" type="number" min="0" inputmode="numeric"></label><button type="button" class="it" id="xadd"><b>Add</b></button></div></div>`;
+$('#xadd').addEventListener('click',()=>{const n=$('#xn').value.trim(),p=Number($('#xp').value);if(!n||!(p>0))return;const id='x-'+n.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+p;ITEMS[id]={id,n,p,g:'Retail'};cart[id]=(cart[id]||0)+1;$('#xn').value='';$('#xp').value='';render();});
 
 function totals(){
  let sub=0,cups=0;for(const id in cart){const it=ITEMS[id];sub+=it.p*cart[id];if(DRINK_GROUPS.includes(it.g))cups+=cart[id];if(id==='family')cups+=4*cart[id];}
@@ -195,7 +197,7 @@ $('#disc').addEventListener('input',render);$('#cash').addEventListener('input',
 $('#clear').addEventListener('click',()=>{cart={};$('#disc').value=0;$('#cash').value='';$('#msg').textContent='';render();});
 
 function slipText(s){
- const L=[];L.push('ALL DAY','Vietnamese Coffee · by Ecogood','World Bazaar Festival 2026','Receipt '+s.no,s.when,'--------------------------------');
+ const L=[];L.push('ALL DAY','Vietnamese Coffee · by Ecogood','World Bazaar Festival 2026','Receipt '+s.no,W(s),'--------------------------------');
  s.lines.forEach(l=>L.push(`${l.q} x ${l.n}`.padEnd(24)+peso(l.q*l.p).padStart(8)));
  L.push('--------------------------------','Subtotal'.padEnd(24)+peso(s.sub).padStart(8));
  if(s.disc)L.push('Discount'.padEnd(24)+('-'+peso(s.disc)).padStart(8));
@@ -204,7 +206,7 @@ function slipText(s){
 }
 function showSlip(s){
  last=s;
- $('#slip').innerHTML=`<h3>ALL DAY</h3><div class="c">Vietnamese Coffee · by Ecogood</div><div class="c">World Bazaar Festival 2026</div><hr><div class="r"><span>Receipt</span><span>${esc(s.no)}</span></div><div class="r"><span>Date</span><span>${esc(s.when)}</span></div><hr>${s.lines.map(l=>`<div class="r"><span>${esc(l.q)} × ${esc(l.n)}</span><span>${esc(peso(l.q*l.p))}</span></div>`).join('')}<hr><div class="r"><span>Subtotal</span><span>${esc(peso(s.sub))}</span></div>${s.disc?`<div class="r"><span>Discount</span><span>−${esc(peso(s.disc))}</span></div>`:''}<div class="r big"><span>TOTAL</span><span>${esc(peso(s.total))}</span></div><div class="r"><span>Paid by</span><span>${esc(s.pay)}</span></div>${s.pay==='Cash'&&s.cash?`<div class="r"><span>Cash</span><span>${esc(peso(s.cash))}</span></div><div class="r"><span>Change</span><span>${esc(peso(s.change))}</span></div>`:''}<hr><div class="note">Acknowledgement receipt only · not a BIR official receipt</div><div class="note">Salamat po! Cảm ơn!</div>`;
+ $('#slip').innerHTML=`<h3>ALL DAY</h3><div class="c">Vietnamese Coffee · by Ecogood</div><div class="c">World Bazaar Festival 2026</div><hr><div class="r"><span>Receipt</span><span>${esc(s.no)}</span></div><div class="r"><span>Date</span><span>${esc(W(s))}</span></div><hr>${s.lines.map(l=>`<div class="r"><span>${esc(l.q)} × ${esc(l.n)}</span><span>${esc(peso(l.q*l.p))}</span></div>`).join('')}<hr><div class="r"><span>Subtotal</span><span>${esc(peso(s.sub))}</span></div>${s.disc?`<div class="r"><span>Discount</span><span>−${esc(peso(s.disc))}</span></div>`:''}<div class="r big"><span>TOTAL</span><span>${esc(peso(s.total))}</span></div><div class="r"><span>Paid by</span><span>${esc(s.pay)}</span></div>${s.pay==='Cash'&&s.cash?`<div class="r"><span>Cash</span><span>${esc(peso(s.cash))}</span></div><div class="r"><span>Change</span><span>${esc(peso(s.change))}</span></div>`:''}<hr><div class="note">Acknowledgement receipt only · not a BIR official receipt</div><div class="note">Salamat po! Cảm ơn!</div>`;
  $('#slipband').hidden=false;$('#slipmsg').textContent='';
  $('#slipband').scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -274,14 +276,14 @@ function renderDay(){
  const cnt={};ok.forEach(s=>s.lines.forEach(l=>cnt[l.n]=(cnt[l.n]||0)+l.q));
  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,6);const mx=top.length?top[0][1]:1;
  $('#bars').innerHTML=top.map(([n,q])=>`<div class="bar"><span>${esc(n)}</span><i style="width:${Math.max(4,q/mx*100)}%"></i><span>${esc(q)}</span></div>`).join('');
- $('#rows').innerHTML=list.map(s=>`<tr class="${s.void?'void':''}"><td>${esc(s.when.slice(11))}</td><td>${esc(s.no)}</td><td>${s.lines.map(l=>esc(l.q+'× '+l.n)).join('<br>')}</td><td>${esc(s.pay)}</td><td class="num">${esc(peso(s.total))}</td><td><button type="button" class="ghost" data-void="${esc(s.id)}">${s.void?'Restore':'Void'}</button></td></tr>`).join('');
+ $('#rows').innerHTML=list.map(s=>`<tr class="${s.void?'void':''}"><td>${esc(W(s).slice(11))}</td><td>${esc(s.no)}</td><td>${s.lines.map(l=>esc(l.q+'× '+l.n)).join('<br>')}</td><td>${esc(s.pay)}</td><td class="num">${esc(peso(s.total))}</td><td><button type="button" class="ghost" data-void="${esc(s.id)}">${s.void?'Restore':'Void'}</button></td></tr>`).join('');
  $('#nosales').hidden=list.length>0;
 }
 dayInput.addEventListener('change',()=>{sales=[];renderDay();pull();});
 $('#csv').addEventListener('click',async()=>{
  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
  const rows=[['Receipt','Date time','Item','Qty','Unit price','Line total','Receipt total','Discount','Payment','Voided']];
- daySales().forEach(s=>s.lines.forEach(l=>rows.push([s.no,s.when,l.n,l.q,l.p,l.q*l.p,s.total,s.disc,s.pay,s.void?'yes':'no'])));
+ daySales().forEach(s=>s.lines.forEach(l=>rows.push([s.no,W(s),l.n,l.q,l.p,l.q*l.p,s.total,s.disc,s.pay,s.void?'yes':'no'])));
  const data=rows.map(r=>r.map(q).join(',')).join('\n');
 saveFile('sales-'+dayInput.value+'.csv',data,'text/csv');
 });
