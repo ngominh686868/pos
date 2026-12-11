@@ -47,6 +47,11 @@ h1{margin:0;font:700 clamp(28px,4vw,40px)/1.05 'Playfair Display',serif;text-wra
 .it b{font-weight:600;font-size:15px;line-height:1.25}
 .it span{font-weight:700;color:var(--acc)}
 .it.sig{border-color:var(--acc)}
+.cust .cgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;background:var(--card);border:1.5px dashed var(--line);border-radius:14px;padding:12px}
+.cust label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+.cust input[type=text],.cust input[type=number]{height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:transparent;font-size:16px;color:var(--ink)}
+.cust .chk{flex-direction:row;align-items:center;gap:8px;grid-column:1/-1}
+.cust .go{grid-column:1/-1}
 </style>
 <div class="band" style="padding-top:0">
 <div class="pos">
@@ -126,7 +131,8 @@ h1{margin:0;font:700 clamp(28px,4vw,40px)/1.05 'Playfair Display',serif;text-wra
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}
 .kpi{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}
 .kpi small{display:block;color:var(--mute);font-size:13px}
-.kpi strong{font-size:clamp(20px,3vw,26px)}
+.kpi strong{font-size:clamp(20px,3vw,26px);display:block}
+.kh{grid-column:1/-1;margin:8px 0 0;font-size:14px;color:var(--mute);font-weight:600}
 .bars{display:flex;flex-direction:column;gap:6px;margin:8px 0 16px}
 .bar{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
 .bar i{display:block;height:14px;border-radius:7px;background:var(--acc)}
@@ -156,11 +162,11 @@ const MENU=[
  {g:'Matcha',items:[['mt-latte','Matcha/Houjicha Latte',185,1],['mt-trung','Egg Cream Matcha',199,1],['mt-muoi','Salted Matcha/Houjicha',199]]},
  {g:'Cocoa',items:[['cc-sua','Milk Cocoa',179],['cc-muoi','Salted Cream Cocoa',195],['cc-trung','Egg Cream Cocoa',199,1]]},
  {g:'Snack & upgrade',items:[['bq','Bread sticks with egg cream',89],['cone','Upgrade: Edible waffle cone cup',60]]},
- {g:'Retail ingredients',items:[['r-egg-c','Egg topping cream powder (Commercial) 1 kg',921],['r-salt-c','Sea salt topping cream powder (Commercial) 1 kg',921],['r-cheese-c','Cheese topping creamer (Commercial) 1 kg',921],['r-coco-c','Coconut powder (Commercial) 1 kg',910],['r-egg-p','Egg Cream Milk Foam (Premium) 1 kg',1228],['r-salt-p','Sea Salt Milk Foam (Premium) 1 kg',1126],['r-mt1','Matcha VN 01 Ceremonial 1 kg',8198],['r-mt2','Matcha VN 02 Specialty 1 kg',3842],['r-mt3','Matcha VN 03 Culinary 1 kg',2509],['r-hj','Hojicha VN 05 1 kg',3842],['r-cc1','Premium Cocoa 01 1 kg',1250],['r-cc2','Commercial Cocoa 02 1 kg',790],['r-rp','Robusta Phin ground 1 kg',807.5],['r-sd','Southern Star condensed milk 380 g',112.5]]}
+ {g:'Retail – Matcha & Hojicha',items:[['r-mt1','Matcha VN 01 Ceremonial 1 kg',8198],['r-mt2','Matcha VN 02 Specialty 1 kg',3842],['r-mt3','Matcha VN 03 Culinary 1 kg',2509],['r-hj','Hojicha VN 05 1 kg',3842]]}
 ];
 const ITEMS={};MENU.forEach(g=>g.items.forEach(([id,n,p,s])=>ITEMS[id]={id,n,p,s,g:g.g}));
 function W(s){const d=new Date(+s.ts);return isNaN(d)?String(s.when):localDay(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes());}
-const DRINK_GROUPS=['Coffee','Matcha','Cocoa'];
+const DRINK_GROUPS=['Coffee','Matcha','Cocoa','Custom drink'];
 const $=s=>document.querySelector(s);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const peso=n=>'₱'+(Math.round(n*100)/100).toLocaleString('en-PH',{maximumFractionDigits:2});
@@ -171,8 +177,8 @@ const localDay=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const API='https://script.google.com/macros/s/AKfycbxG4Y0sxS_vtw5wp6A-DIsaUKUJaW4SqlhtAW5ntnr-ml3pmGmmJIfY9p8zsyBhWDeScA/exec';
 let cart={};let pay='Cash';let db=null;let sales=[];let unsub=null;let last=null;
 
-$('#menu').innerHTML=MENU.map(g=>`<div class="grp"><h2>${g.g}</h2><div class="grid">${g.items.map(([id,n,p,s])=>`<button type="button" class="it${s?' sig':''}" data-add="${id}"><b>${n}</b><span>${id==='cone'?'+':''}${peso(p)}</span></button>`).join('')}</div></div>`).join('')+`<div class="grp"><h2>Other item (retail)</h2><div class="grid" style="grid-template-columns:2fr 1fr auto;align-items:end"><label>Item name<input id="xn" type="text" placeholder="e.g. Matcha can 50 g"></label><label>Price ₱<input id="xp" type="number" min="0" inputmode="numeric"></label><button type="button" class="it" id="xadd"><b>Add</b></button></div></div>`;
-$('#xadd').addEventListener('click',()=>{const n=$('#xn').value.trim(),p=Number($('#xp').value);if(!n||!(p>0))return;const id='x-'+n.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+p;ITEMS[id]={id,n,p,g:'Retail'};cart[id]=(cart[id]||0)+1;$('#xn').value='';$('#xp').value='';render();});
+$('#menu').innerHTML=MENU.map(g=>`<div class="grp"><h2>${g.g}</h2><div class="grid">${g.items.map(([id,n,p,s])=>`<button type="button" class="it${s?' sig':''}" data-add="${id}"><b>${n}</b><span>${id==='cone'?'+':''}${peso(p)}</span></button>`).join('')}</div></div>`).join('')+`<div class="grp cust"><h2>Custom item (not on the menu yet)</h2><div class="cgrid"><label>Item name<input id="xn" type="text" placeholder="e.g. Matcha can 50 g"></label><label>Price \u20b1<input id="xp" type="number" min="0" step="0.5" inputmode="decimal"></label><label class="chk"><input id="xd" type="checkbox"> Is a drink (counts as 1 cup)</label><button type="button" class="go" id="xadd">Add to order</button></div></div>`;
+$('#xadd').addEventListener('click',()=>{const n=$('#xn').value.trim(),p=Number($('#xp').value);if(!n||!(p>0))return;const id=($('#xd').checked?'xd-':'x-')+n.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+p;ITEMS[id]={id,n,p,g:$('#xd').checked?'Custom drink':'Custom'};$('#xd').checked=false;cart[id]=(cart[id]||0)+1;$('#xn').value='';$('#xp').value='';render();});
 
 function totals(){
  let sub=0,cups=0;for(const id in cart){const it=ITEMS[id];sub+=it.p*cart[id];if(DRINK_GROUPS.includes(it.g))cups+=cart[id];if(id==='family')cups+=4*cart[id];}
@@ -270,13 +276,19 @@ const dayInput=$('#day');dayInput.value=localDay(new Date());
 function daySales(){return sales.filter(s=>s.day===dayInput.value).sort((a,b)=>b.ts-a.ts);}
 function renderDay(){
  const list=daySales();const ok=list.filter(s=>!s.void);
- const rev=ok.reduce((a,s)=>a+s.total,0),cups=ok.reduce((a,s)=>a+(s.cups||0),0);
+ const rev=ok.reduce((a,s)=>a+s.total,0),cups=ok.reduce((a,s)=>a+(Number(s.cups)||0),0);
+ const vd=list.filter(s=>s.void),vcups=vd.reduce((a,s)=>a+(Number(s.cups)||0),0);
+ const isRet=l=>/^(r-|x-)/.test(l.id||'');
+ const ret=ok.reduce((a,s)=>a+s.lines.filter(isRet).reduce((b,l)=>b+l.q*l.p,0),0);
  const by=m=>ok.filter(s=>s.pay===m).reduce((a,s)=>a+s.total,0);
  $('#daylabel').textContent=new Date(dayInput.value+'T00:00').toLocaleDateString('en-PH',{weekday:'long',day:'numeric',month:'long'});
- $('#kpis').innerHTML=[['Revenue',peso(rev)],['Receipts',ok.length],['Drinks',cups],['Cash',peso(by('Cash'))],['GCash',peso(by('GCash'))],['Maya',peso(by('Maya'))]].map(([k,v])=>`<div class="kpi"><small>${k}</small><strong>${esc(v)}</strong></div>`).join('');
+ const K=(k,v,sub)=>`<div class="kpi"><small>${k}</small><strong>${esc(v)}</strong>${sub?`<small>${esc(sub)}</small>`:''}</div>`;
+ $('#kpis').innerHTML=`<h3 class="kh">Overview</h3>`+K('Total revenue',peso(rev))+K('Receipts',ok.length,ok.length?'Avg '+peso(rev/ok.length):'')+K('Drinks sold',cups)+K('Voided',vcups+(vcups===1?' cup':' cups'),vd.length+(vd.length===1?' receipt':' receipts'))
+  +`<h3 class="kh">Revenue by type</h3>`+K('Drinks & snacks',peso(rev-ret))+K('Retail & custom',peso(ret))
+  +`<h3 class="kh">Payment</h3>`+K('Cash',peso(by('Cash')))+K('GCash',peso(by('GCash')))+K('Maya',peso(by('Maya')));
  const cnt={};ok.forEach(s=>s.lines.forEach(l=>cnt[l.n]=(cnt[l.n]||0)+l.q));
- const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,6);const mx=top.length?top[0][1]:1;
- $('#bars').innerHTML=top.map(([n,q])=>`<div class="bar"><span>${esc(n)}</span><i style="width:${Math.max(4,q/mx*100)}%"></i><span>${esc(q)}</span></div>`).join('');
+ const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);const mx=top.length?top[0][1]:1;
+ $('#bars').innerHTML=(top.length?'<h3 class="kh">Items sold</h3>':'')+top.map(([n,q])=>`<div class="bar"><span>${esc(n)}</span><i style="width:${Math.max(4,q/mx*100)}%"></i><span>${esc(q)}</span></div>`).join('');
  $('#rows').innerHTML=list.map(s=>`<tr class="${s.void?'void':''}"><td>${esc(W(s).slice(11))}</td><td>${esc(s.no)}</td><td>${s.lines.map(l=>esc(l.q+'× '+l.n)).join('<br>')}</td><td>${esc(s.pay)}</td><td class="num">${esc(peso(s.total))}</td><td><button type="button" class="ghost" data-void="${esc(s.id)}">${s.void?'Restore':'Void'}</button></td></tr>`).join('');
  $('#nosales').hidden=list.length>0;
 }
