@@ -269,12 +269,31 @@ $('#copy').addEventListener('click',async()=>{if(!last)return;try{await navigato
 $('#dl').addEventListener('click',()=>{if(!last)return;saveFile(last.no+'.txt',slipText(last),'text/plain');$('#slipmsg').textContent='Receipt saved.';});
 $('#print').addEventListener('click',()=>window.print());
 
+const REASONS=['Wrong item entered','Customer changed mind','Wrong payment method','Customer did not pay'];
+function askReason(s,cb){
+ const d=document.createElement('div');
+ d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px';
+ d.innerHTML=`<div role="dialog" aria-modal="true" aria-labelledby="vrt" style="background:var(--card);color:var(--ink);border-radius:16px;padding:18px;width:min(420px,100%);display:flex;flex-direction:column;gap:10px">
+  <h2 id="vrt" style="margin:0;font-size:19px">Void order ${s.seq?'#'+esc(s.seq):esc(s.no)} – choose a reason</h2>
+  ${REASONS.map(r=>`<button type="button" class="ghost" data-r="${esc(r)}" style="height:52px;text-align:left">${esc(r)}</button>`).join('')}
+  <button type="button" class="ghost" data-r="__other" style="height:52px;text-align:left">Other reason…</button>
+  <div data-o hidden style="display:flex;gap:8px"><input type="text" aria-label="Other reason" placeholder="Type the reason" style="flex:1;height:48px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:transparent;font-size:16px"><button type="button" class="go" data-ok style="height:48px;padding:0 16px;font-size:15px">Void</button></div>
+  <button type="button" class="ghost" data-x>Cancel – keep the order</button></div>`;
+ document.body.appendChild(d);
+ const close=()=>d.remove();
+ d.addEventListener('click',e=>{
+  if(e.target===d||e.target.closest('[data-x]')){close();return;}
+  const b=e.target.closest('[data-r]');
+  if(b){if(b.dataset.r==='__other'){const o=d.querySelector('[data-o]');o.hidden=false;o.style.display='flex';o.querySelector('input').focus();return;}close();cb(b.dataset.r);return;}
+  if(e.target.closest('[data-ok]')){const v=d.querySelector('[data-o] input').value.trim();if(!v){d.querySelector('[data-o] input').focus();return;}close();cb('Other: '+v);}
+ });
+ d.querySelector('[data-o]').style.display='none';
+}
 async function voidSale(id){
  const s=sales.find(x=>x.id===id);if(!s)return;
- let reason='';
- if(!s.void){reason=(window.prompt('Reason for voiding order '+(s.seq?'#'+s.seq:s.no)+' (required):','')||'').trim();if(!reason)return;}
- s.void=!s.void;s.reason=reason;renderDay();
- const q=loadQ();q.push({action:'void',id,void:s.void,reason});saveQ(q);flush();
+ if(!s.void){askReason(s,reason=>{s.void=true;s.reason=reason;renderDay();const q=loadQ();q.push({action:'void',id,void:true,reason});saveQ(q);flush();});return;}
+ s.void=false;s.reason='';renderDay();
+ const q=loadQ();q.push({action:'void',id,void:false,reason:''});saveQ(q);flush();
 }
 
 const dayInput=$('#day');dayInput.value=localDay(new Date());
