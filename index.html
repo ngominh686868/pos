@@ -161,9 +161,9 @@ const MENU=[
  {g:'Coffee',items:[['cf-den','Vietnamese Black Coffee',149],['cf-sua','Vietnamese Brown Coffee',169],['cf-muoi','Vietnamese Salted Coffee',189,1],['cf-trung','Vietnamese Egg Coffee',189,1]]},
  {g:'Matcha',items:[['mt-latte','Matcha/Houjicha Latte',185,1],['mt-trung','Egg Cream Matcha',199,1],['mt-muoi','Salted Matcha/Houjicha',199]]},
  {g:'Cocoa',items:[['cc-sua','Milk Cocoa',179],['cc-muoi','Salted Cream Cocoa',195],['cc-trung','Egg Cream Cocoa',199,1]]},
- {g:'Snack & upgrade',items:[['bq','Bread sticks with egg cream',89],['cone','Upgrade: Edible waffle cone cup',60]]},
- {g:'Retail – Matcha & Hojicha',items:[['r-mt1','Matcha VN 01 Ceremonial 1 kg',8200],['r-mt2','Matcha VN 02 Specialty 1 kg',3850],['r-mt3','Matcha VN 03 Culinary 1 kg',2510],['r-hj','Hojicha VN 05 1 kg',3842]]},
- {g:'Retail – Commercial Powder',items:[['r-egg-c','Egg topping cream powder 1 kg',921],['r-salt-c','Salted (sea salt) topping cream powder 1 kg',921],['r-cheese-c','Cheese topping creamer powder 1 kg',921],['r-coco-c','Coconut powder 1 kg',910]]}
+ {g:'Snack & upgrade',items:[['bq','Bread sticks with egg cream',89],['cone','Upgrade: Edible waffle cone cup',60],['extra-egg','Extra egg cream',35]]},
+ {g:'Retail – Matcha',items:[['r-mt1-50','Matcha VN 01 Ceremonial tin 50 g',630]]},
+ {g:'Retail – Commercial Powder',items:[['r-egg-c','Egg topping cream powder 1 kg',921],['r-salt-c','Salted (sea salt) topping cream powder 1 kg',921]]}
 ];
 const ITEMS={};MENU.forEach(g=>g.items.forEach(([id,n,p,s])=>ITEMS[id]={id,n,p,s,g:g.g}));
 function W(s){const d=new Date(+s.ts);return isNaN(d)?String(s.when):localDay(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes());}
@@ -303,6 +303,8 @@ saveFile('sales-'+dayInput.value+'.csv',data,'text/csv');
 });
 
 render();renderDay();setState('Connecting…');flush().then(pull);setInterval(()=>{flush().then(pull);},20000);
+let base=null;async function verCheck(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());if(base===null){base=t;return;}if(t!==base&&!document.getElementById('newver')){const b=document.createElement('button');b.id='newver';b.type='button';b.textContent='New version available – tap to reload';b.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:99;height:52px;padding:0 20px;border:0;border-radius:26px;background:#B3261E;color:#fff;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.25)';b.onclick=()=>location.reload();document.body.appendChild(b);}}catch(e){}}
+verCheck();setInterval(verCheck,120000);
 }
 </script>
 </body>
