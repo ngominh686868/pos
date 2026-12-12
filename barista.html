@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ALL DAY – Barista queue</title>
+<style>
+:root{--bg:#1C140F;--card:#2A1E16;--ink:#F3E9DD;--mute:#BCA893;--line:#4A3A2E;--acc:#8DBB84;--warn:#E8B86B;--late:#E5534B}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+h1{margin:0;font-size:22px}
+#state{color:var(--mute);font-size:14px}
+.btn{height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#14210f}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;padding:16px}
+.o{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.o.first{border-color:var(--acc);box-shadow:0 0 0 3px rgba(141,187,132,.25)}
+.o.warn{border-color:var(--warn)}
+.o.late{border-color:var(--late);background:#3a1d1a}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.num{font-size:34px;font-weight:800;letter-spacing:.5px}
+.age{font-size:15px;color:var(--mute);white-space:nowrap}
+.o.late .age{color:#ffb4ab;font-weight:700}
+ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+li{display:flex;gap:10px;align-items:baseline;font-size:21px;font-weight:600}
+li b{min-width:38px;color:var(--acc);font-size:24px}
+li.snack{font-weight:500;color:var(--mute)}
+.cone{align-self:flex-start;background:var(--warn);color:#2b1d14;font-weight:800;border-radius:999px;padding:4px 12px;font-size:16px}
+.done{height:56px;border:0;border-radius:12px;background:var(--acc);color:#14210f;font:inherit;font-size:19px;font-weight:800;cursor:pointer}
+.empty{padding:40px 16px;text-align:center;color:var(--mute);font-size:20px}
+#start{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:9}
+#start button{height:72px;padding:0 32px;font-size:22px}
+#undo[hidden]{display:none}
+</style>
+</head>
+<body>
+<header>
+<div><h1>ALL DAY · Barista queue</h1><div id="state">Connecting…</div></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="undo" type="button" hidden>Undo last done</button><button class="btn" id="clear" type="button">Clear all</button></div>
+</header>
+<main id="list" aria-live="polite"></main>
+<div id="start"><button class="btn pri" type="button" id="go">Tap to start (sound on)</button></div>
+<script>
+{
+const API='https://script.google.com/macros/s/AKfycbxG4Y0sxS_vtw5wp6A-DIsaUKUJaW4SqlhtAW5ntnr-ml3pmGmmJIfY9p8zsyBhWDeScA/exec';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());};
+const PREP=/^(cf-|mt-|cc-|xd-|bq|cone|extra-egg|combo|family)/;
+const DRINK=/^(cf-|mt-|cc-|xd-)/;
+const KEY='allday-barista-done';
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}');}catch(e){return {};}};
+const store=o=>{try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}};
+let done=load();let orders=[];let seen=null;let lastDone=[];let audio=null;
+const code=s=>'#'+String(s.no||'').slice(-4);
+function beep(){try{if(!audio)return;const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;o.connect(g);g.connect(audio.destination);g.gain.setValueAtTime(.25,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.5);o.start();o.stop(audio.currentTime+.5);}catch(e){}}
+function pending(){
+ const cutoff=Date.now()-90*60000;
+ return orders.filter(s=>!s.void&&!done[s.id]&&Number(s.ts)>=cutoff&&s.lines.some(l=>PREP.test(l.id||''))).sort((a,b)=>a.ts-b.ts);
+}
+function render(){
+ const list=pending();
+ if(!list.length){$('#list').innerHTML='<div class="empty">No orders waiting. 👍</div>';return;}
+ $('#list').innerHTML=list.map((s,i)=>{
+  const mins=Math.floor((Date.now()-Number(s.ts))/60000);
+  const cls=mins>=5?' late':mins>=3?' warn':'';
+  const cone=s.lines.filter(l=>l.id==='cone').reduce((a,l)=>a+Number(l.q),0);
+  const items=s.lines.filter(l=>PREP.test(l.id||'')&&l.id!=='cone').sort((a,b)=>DRINK.test(b.id)-DRINK.test(a.id));
+  return `<article class="o${i===0?' first':''}${cls}"><div class="top"><span class="num">${esc(code(s))}</span><span class="age">${mins<1?'just now':mins+' min'}</span></div>`+
+   `<ul>${items.map(l=>`<li class="${DRINK.test(l.id)?'':'snack'}"><b>${esc(l.q)}×</b><span>${esc(l.n)}</span></li>`).join('')}</ul>`+
+   (cone?`<span class="cone">CONE CUP ×${cone}</span>`:'')+
+   `<button class="done" type="button" data-done="${esc(s.id)}">Done ✓</button></article>`;
+ }).join('');
+}
+async function pull(){
+ try{
+  const r=await fetch(API+'?action=list&day='+today()+'&t='+Date.now());const j=await r.json();
+  orders=j.sales||[];
+  const ids=new Set(pending().map(s=>s.id));
+  if(seen){for(const id of ids){if(!seen.has(id)){beep();break;}}}
+  seen=ids;render();
+  $('#state').textContent='Live · '+ids.size+' waiting · updated '+new Date().toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+ }catch(e){$('#state').textContent='Offline – retrying…';}
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-done]');if(!b)return;
+ done[b.dataset.done]=Date.now();store(done);lastDone.push(b.dataset.done);$('#undo').hidden=false;render();
+ $('#state').textContent='Live · '+pending().length+' waiting';
+});
+$('#undo').addEventListener('click',()=>{const id=lastDone.pop();if(id){delete done[id];store(done);render();}$('#undo').hidden=!lastDone.length;});
+$('#clear').addEventListener('click',()=>{pending().forEach(s=>done[s.id]=Date.now());store(done);render();});
+$('#go').addEventListener('click',()=>{try{audio=new (window.AudioContext||window.webkitAudioContext)();beep();}catch(e){}$('#start').remove();});
+const old=Date.now()-2*86400000;for(const k in done){if(done[k]<old)delete done[k];}store(done);
+pull();setInterval(pull,5000);setInterval(render,30000);
+}
+</script>
+</body>
+</html>

@@ -32,7 +32,7 @@ h1{margin:0;font:700 clamp(28px,4vw,40px)/1.05 'Playfair Display',serif;text-wra
 </style>
 <div class="band">
 <header>
-<div><h1>Ecogood – Sales &amp; Receipts</h1><div class="sub">World Bazaar Festival 2026 · prices in PHP</div></div>
+<div><h1>Ecogood – Sales &amp; Receipts</h1><div class="sub">World Bazaar Festival 2026 · prices in PHP · <a href="barista.html" target="_blank" style="color:inherit">Barista screen</a> · <a href="payments.html" target="_blank" style="color:inherit">Payment check</a></div></div>
 <div id="dbstate">Connecting…</div>
 </header>
 </div>
@@ -71,7 +71,7 @@ h1{margin:0;font:700 clamp(28px,4vw,40px)/1.05 'Playfair Display',serif;text-wra
 .row label{font-size:14px;color:var(--mute)}
 .row input{width:120px;height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:transparent;text-align:right;font-size:16px}
 .total{font-size:28px;font-weight:700}
-.pay{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pay{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .pay button{height:44px;border-radius:10px;border:1.5px solid var(--line);background:transparent;font-weight:600}
 .pay button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .go{height:52px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:700;font-size:17px}
@@ -88,6 +88,7 @@ h1{margin:0;font:700 clamp(28px,4vw,40px)/1.05 'Playfair Display',serif;text-wra
 <div class="pay" role="group" aria-label="Payment method">
 <button type="button" data-pay="Cash" aria-pressed="true">Cash</button>
 <button type="button" data-pay="GCash" aria-pressed="false">GCash</button>
+<button type="button" data-pay="GoTyme" aria-pressed="false">GoTyme</button>
 <button type="button" data-pay="Maya" aria-pressed="false">Maya</button>
 </div>
 <div class="row" id="cashrow"><label for="cash">Cash received (₱)</label><input id="cash" type="number" inputmode="numeric" min="0" step="1"></div>
@@ -205,7 +206,7 @@ $('#disc').addEventListener('input',render);$('#cash').addEventListener('input',
 $('#clear').addEventListener('click',()=>{cart={};$('#disc').value=0;$('#cash').value='';$('#msg').textContent='';render();});
 
 function slipText(s){
- const L=[];L.push('ALL DAY','Vietnamese Coffee · by Ecogood','World Bazaar Festival 2026','Receipt '+s.no,W(s),'--------------------------------');
+ const L=[];L.push('ALL DAY','Vietnamese Coffee · by Ecogood','World Bazaar Festival 2026','ORDER #'+String(s.no).slice(-4),'Receipt '+s.no,W(s),'--------------------------------');
  s.lines.forEach(l=>L.push(`${l.q} x ${l.n}`.padEnd(24)+peso(l.q*l.p).padStart(8)));
  L.push('--------------------------------','Subtotal'.padEnd(24)+peso(s.sub).padStart(8));
  if(s.disc)L.push('Discount'.padEnd(24)+('-'+peso(s.disc)).padStart(8));
@@ -214,7 +215,7 @@ function slipText(s){
 }
 function showSlip(s){
  last=s;
- $('#slip').innerHTML=`<h3>ALL DAY</h3><div class="c">Vietnamese Coffee · by Ecogood</div><div class="c">World Bazaar Festival 2026</div><hr><div class="r"><span>Receipt</span><span>${esc(s.no)}</span></div><div class="r"><span>Date</span><span>${esc(W(s))}</span></div><hr>${s.lines.map(l=>`<div class="r"><span>${esc(l.q)} × ${esc(l.n)}</span><span>${esc(peso(l.q*l.p))}</span></div>`).join('')}<hr><div class="r"><span>Subtotal</span><span>${esc(peso(s.sub))}</span></div>${s.disc?`<div class="r"><span>Discount</span><span>−${esc(peso(s.disc))}</span></div>`:''}<div class="r big"><span>TOTAL</span><span>${esc(peso(s.total))}</span></div><div class="r"><span>Paid by</span><span>${esc(s.pay)}</span></div>${s.pay==='Cash'&&s.cash?`<div class="r"><span>Cash</span><span>${esc(peso(s.cash))}</span></div><div class="r"><span>Change</span><span>${esc(peso(s.change))}</span></div>`:''}<hr><div class="note">Acknowledgement receipt only · not a BIR official receipt</div><div class="note">Salamat po! Cảm ơn!</div>`;
+ $('#slip').innerHTML=`<h3>ALL DAY</h3><div class="c">Vietnamese Coffee · by Ecogood</div><div class="c">World Bazaar Festival 2026</div><hr><div class="c" style="font:700 30px/1.1 'Be Vietnam Pro',sans-serif;margin:6px 0">ORDER #${esc(String(s.no).slice(-4))}</div><hr><div class="r"><span>Receipt</span><span>${esc(s.no)}</span></div><div class="r"><span>Date</span><span>${esc(W(s))}</span></div><hr>${s.lines.map(l=>`<div class="r"><span>${esc(l.q)} × ${esc(l.n)}</span><span>${esc(peso(l.q*l.p))}</span></div>`).join('')}<hr><div class="r"><span>Subtotal</span><span>${esc(peso(s.sub))}</span></div>${s.disc?`<div class="r"><span>Discount</span><span>−${esc(peso(s.disc))}</span></div>`:''}<div class="r big"><span>TOTAL</span><span>${esc(peso(s.total))}</span></div><div class="r"><span>Paid by</span><span>${esc(s.pay)}</span></div>${s.pay==='Cash'&&s.cash?`<div class="r"><span>Cash</span><span>${esc(peso(s.cash))}</span></div><div class="r"><span>Change</span><span>${esc(peso(s.change))}</span></div>`:''}<hr><div class="note">Acknowledgement receipt only · not a BIR official receipt</div><div class="note">Salamat po! Cảm ơn!</div>`;
  $('#slipband').hidden=false;$('#slipmsg').textContent='';
  $('#slipband').scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -281,16 +282,17 @@ function renderDay(){
  const vd=list.filter(s=>s.void),vcups=vd.reduce((a,s)=>a+(Number(s.cups)||0),0);
  const isRet=l=>/^(r-|x-)/.test(l.id||'');
  const ret=ok.reduce((a,s)=>a+s.lines.filter(isRet).reduce((b,l)=>b+l.q*l.p,0),0);
- const by=m=>ok.filter(s=>s.pay===m).reduce((a,s)=>a+s.total,0);
+ const by=m=>ok.filter(s=>s.pay===m).reduce((a,s)=>a+s.total,0);const ew=ok.filter(s=>s.pay!=='Cash');
  $('#daylabel').textContent=new Date(dayInput.value+'T00:00').toLocaleDateString('en-PH',{weekday:'long',day:'numeric',month:'long'});
  const K=(k,v,sub)=>`<div class="kpi"><small>${k}</small><strong>${esc(v)}</strong>${sub?`<small>${esc(sub)}</small>`:''}</div>`;
  $('#kpis').innerHTML=`<h3 class="kh">Overview</h3>`+K('Total revenue',peso(rev))+K('Receipts',ok.length,ok.length?'Avg '+peso(rev/ok.length):'')+K('Drinks sold',cups)+K('Voided',vcups+(vcups===1?' cup':' cups'),vd.length+(vd.length===1?' receipt':' receipts'))
   +`<h3 class="kh">Revenue by type</h3>`+K('Drinks & snacks',peso(rev-ret))+K('Retail & custom',peso(ret))
-  +`<h3 class="kh">Payment</h3>`+K('Cash',peso(by('Cash')))+K('GCash',peso(by('GCash')))+K('Maya',peso(by('Maya')));
+  +`<h3 class="kh">Payment</h3>`+K('Cash',peso(by('Cash')))+K('GCash',peso(by('GCash')))+K('GoTyme',peso(by('GoTyme')))+K('Maya',peso(by('Maya')))
+  +`<h3 class="kh">E-wallet check (by Rosell)</h3>`+K('Confirmed',peso(ew.filter(s=>/^OK/.test(s.paid||'')).reduce((a,s)=>a+s.total,0)))+K('Not checked yet',peso(ew.filter(s=>!s.paid).reduce((a,s)=>a+s.total,0)))+K('Not received',peso(ew.filter(s=>/^MISSING/.test(s.paid||'')).reduce((a,s)=>a+s.total,0)));
  const cnt={};ok.forEach(s=>s.lines.forEach(l=>cnt[l.n]=(cnt[l.n]||0)+l.q));
  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);const mx=top.length?top[0][1]:1;
  $('#bars').innerHTML=(top.length?'<h3 class="kh">Items sold</h3>':'')+top.map(([n,q])=>`<div class="bar"><span>${esc(n)}</span><i style="width:${Math.max(4,q/mx*100)}%"></i><span>${esc(q)}</span></div>`).join('');
- $('#rows').innerHTML=list.map(s=>`<tr class="${s.void?'void':''}"><td>${esc(W(s).slice(11))}</td><td>${esc(s.no)}</td><td>${s.lines.map(l=>esc(l.q+'× '+l.n)).join('<br>')}</td><td>${esc(s.pay)}</td><td class="num">${esc(peso(s.total))}</td><td><button type="button" class="ghost" data-void="${esc(s.id)}">${s.void?'Restore':'Void'}</button></td></tr>`).join('');
+ $('#rows').innerHTML=list.map(s=>`<tr class="${s.void?'void':''}"><td>${esc(W(s).slice(11))}</td><td>${esc(s.no)}</td><td>${s.lines.map(l=>esc(l.q+'× '+l.n)).join('<br>')}</td><td>${esc(s.pay)}${s.pay==='Cash'?'':/^OK/.test(s.paid||'')?' <span title="Confirmed" style="color:var(--acc);font-weight:700">✓</span>':/^MISSING/.test(s.paid||'')?' <span title="Not received" style="color:#B3261E;font-weight:700">✗</span>':' <span title="Not checked" style="color:var(--mute)">…</span>'}</td><td class="num">${esc(peso(s.total))}</td><td><button type="button" class="ghost" data-void="${esc(s.id)}">${s.void?'Restore':'Void'}</button></td></tr>`).join('');
  $('#nosales').hidden=list.length>0;
 }
 dayInput.addEventListener('change',()=>{sales=[];renderDay();pull();});

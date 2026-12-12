@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ALL DAY – Payment check</title>
+<style>
+:root{color-scheme:light;--bg:#F7F1E8;--card:#fff;--ink:#2B1D14;--mute:#6B5646;--line:#E2D5C5;--ok:#2E7D32;--bad:#B3261E;--acc:#4E7A4A}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif}
+header{padding:14px 16px;border-bottom:2px solid var(--ink);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;justify-content:space-between}
+h1{margin:0;font-size:22px}
+.sub{color:var(--mute);font-size:14px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,button{font:inherit;color:inherit}
+.tools input,.tools select{height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:14px 16px}
+.kpi{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px}
+.kpi small{display:block;color:var(--mute);font-size:13px}.kpi strong{font-size:22px}
+.kpi.ok strong{color:var(--ok)}.kpi.bad strong{color:var(--bad)}
+#list{display:flex;flex-direction:column;gap:8px;padding:0 16px 24px}
+.row{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center}
+.row.ok{border-color:var(--ok);background:#F1F8F1}.row.bad{border-color:var(--bad);background:#FDF1F0}
+.main{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
+.amt{font-size:22px;font-weight:800}
+.t{font-size:18px;font-weight:700}
+.meth{font-weight:700;border-radius:999px;padding:2px 10px;background:#EFE6DA}
+.items{grid-column:1/-1;color:var(--mute);font-size:14px}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.b{height:44px;border-radius:10px;border:1.5px solid var(--line);background:#fff;padding:0 12px;font-weight:700;cursor:pointer}
+.b.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.b.bad{border-color:var(--bad);color:var(--bad)}
+.st{font-weight:700}.st.ok{color:var(--ok)}.st.bad{color:var(--bad)}
+.empty{color:var(--mute);padding:30px 0;text-align:center}
+</style>
+</head>
+<body>
+<header>
+<div><h1>ALL DAY · Payment check</h1><div class="sub">For Rosell: tick each e-wallet payment after checking the bank app. <span id="state">Connecting…</span></div></div>
+<div class="tools">
+<input type="date" id="day" aria-label="Day">
+<select id="filter" aria-label="Show"><option value="todo">Not checked yet</option><option value="ew">All e-wallet</option><option value="bad">Not received</option><option value="all">All receipts (incl. cash)</option></select>
+</div>
+</header>
+<section class="kpis" id="kpis"></section>
+<main id="list" aria-live="polite"></main>
+<script>
+{
+const API='https://script.google.com/macros/s/AKfycbxG4Y0sxS_vtw5wp6A-DIsaUKUJaW4SqlhtAW5ntnr-ml3pmGmmJIfY9p8zsyBhWDeScA/exec';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const peso=n=>'₱'+(Math.round(n*100)/100).toLocaleString('en-PH',{maximumFractionDigits:2});
+const localDay=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hm=ts=>{const d=new Date(+ts);return pad(d.getHours())+':'+pad(d.getMinutes());};
+const now=()=>hm(Date.now());
+let sales=[];const pendingWrites={};
+$('#day').value=localDay(new Date());
+const isOK=s=>/^OK/.test(s.paid||''),isBad=s=>/^MISSING/.test(s.paid||'');
+async function post(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const j=await r.json();if(!j.ok)throw new Error('bad');}
+function render(){
+ const all=sales.filter(s=>!s.void).sort((a,b)=>b.ts-a.ts);const ew=all.filter(s=>s.pay!=='Cash');
+ const sum=a=>a.reduce((x,s)=>x+Number(s.total),0);
+ const by=m=>ew.filter(s=>s.pay===m);
+ $('#kpis').innerHTML=[['E-wallet total',peso(sum(ew)),''],['Confirmed ✓',peso(sum(ew.filter(isOK))),'ok'],['Not checked yet',peso(sum(ew.filter(s=>!s.paid)))+' · '+ew.filter(s=>!s.paid).length,''],['Not received ✗',peso(sum(ew.filter(isBad)))+' · '+ew.filter(isBad).length,'bad'],['GCash',peso(sum(by('GCash'))),''],['GoTyme',peso(sum(by('GoTyme'))),''],['Maya',peso(sum(by('Maya'))),'']].map(([k,v,c])=>`<div class="kpi ${c}"><small>${k}</small><strong>${esc(v)}</strong></div>`).join('');
+ const f=$('#filter').value;
+ const list=f==='todo'?ew.filter(s=>!s.paid):f==='bad'?ew.filter(isBad):f==='ew'?ew:all;
+ if(!list.length){$('#list').innerHTML='<div class="empty">Nothing here.</div>';return;}
+ $('#list').innerHTML=list.map(s=>{
+  const st=s.pay==='Cash'?'':isOK(s)?`<span class="st ok">✓ ${esc(s.paid.slice(3))}</span>`:isBad(s)?`<span class="st bad">✗ not received</span>`:'';
+  const methods=['GCash','GoTyme','Maya','Cash'].map(m=>`<option${m===s.pay?' selected':''}>${m}</option>`).join('');
+  return `<div class="row ${isOK(s)&&s.pay!=='Cash'?'ok':isBad(s)?'bad':''}"><div class="main"><span class="t">${hm(s.ts)}</span><span class="amt">${peso(s.total)}</span><span class="meth">${esc(s.pay)}</span><span class="sub">#${esc(String(s.no).slice(-4))}</span>${st}</div>`+
+  `<div class="acts">${s.pay==='Cash'?'':isOK(s)||isBad(s)?`<button class="b" type="button" data-act="clear" data-id="${esc(s.id)}">Undo</button>`:`<button class="b ok" type="button" data-act="ok" data-id="${esc(s.id)}">✓ Received</button><button class="b bad" type="button" data-act="bad" data-id="${esc(s.id)}">✗ Not found</button>`}<select class="b" data-act="pay" data-id="${esc(s.id)}" aria-label="Payment method">${methods}</select></div>`+
+  `<div class="items">${s.lines.map(l=>esc(l.q+'× '+l.n)).join(' · ')}</div></div>`;
+ }).join('');
+}
+async function pull(){
+ try{const r=await fetch(API+'?action=list&day='+$('#day').value+'&t='+Date.now());const j=await r.json();
+  sales=(j.sales||[]).map(s=>{const p=pendingWrites[s.id];if(p){Object.assign(s,p);}return s;});render();
+  $('#state').textContent='· updated '+new Date().toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit'});
+ }catch(e){$('#state').textContent='· offline, retrying…';}
+}
+async function act(id,patch,body){
+ const s=sales.find(x=>x.id===id);if(!s)return;Object.assign(s,patch);pendingWrites[id]=patch;render();
+ try{await post(body);delete pendingWrites[id];}catch(e){$('#state').textContent='· could not save – check connection and try again';}
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button[data-act]');if(!b)return;const id=b.dataset.id;
+ if(b.dataset.act==='ok')act(id,{paid:'OK '+now()},{action:'paid',id,paid:'OK '+now()});
+ if(b.dataset.act==='bad')act(id,{paid:'MISSING '+now()},{action:'paid',id,paid:'MISSING '+now()});
+ if(b.dataset.act==='clear')act(id,{paid:''},{action:'paid',id,paid:''});
+});
+document.addEventListener('change',e=>{
+ const sel=e.target.closest('select[data-act="pay"]');if(sel){act(sel.dataset.id,{pay:sel.value},{action:'setpay',id:sel.dataset.id,pay:sel.value});return;}
+ if(e.target.id==='filter')render();
+ if(e.target.id==='day'){sales=[];render();pull();}
+});
+pull();setInterval(pull,15000);
+}
+</script>
+</body>
+</html>
