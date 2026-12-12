@@ -69,7 +69,7 @@ function render(){
  $('#list').innerHTML=list.map(s=>{
   const st=s.pay==='Cash'?'':isOK(s)?`<span class="st ok">✓ ${esc(s.paid.slice(3))}</span>`:isBad(s)?`<span class="st bad">✗ not received</span>`:'';
   const methods=['GCash','GoTyme','Maya','Cash'].map(m=>`<option${m===s.pay?' selected':''}>${m}</option>`).join('');
-  return `<div class="row ${isOK(s)&&s.pay!=='Cash'?'ok':isBad(s)?'bad':''}"><div class="main"><span class="t">${hm(s.ts)}</span><span class="amt">${peso(s.total)}</span><span class="meth">${esc(s.pay)}</span><span class="sub">#${esc(String(s.no).slice(-4))}</span>${st}</div>`+
+  return `<div class="row ${isOK(s)&&s.pay!=='Cash'?'ok':isBad(s)?'bad':''}"><div class="main"><span class="t">${hm(s.ts)}</span><span class="amt">${peso(s.total)}</span><span class="meth">${esc(s.pay)}</span><span class="sub">#${esc(s.seq||String(s.no).slice(-4))}</span>${st}</div>`+
   `<div class="acts">${s.pay==='Cash'?'':isOK(s)||isBad(s)?`<button class="b" type="button" data-act="clear" data-id="${esc(s.id)}">Undo</button>`:`<button class="b ok" type="button" data-act="ok" data-id="${esc(s.id)}">✓ Received</button><button class="b bad" type="button" data-act="bad" data-id="${esc(s.id)}">✗ Not found</button>`}<select class="b" data-act="pay" data-id="${esc(s.id)}" aria-label="Payment method">${methods}</select></div>`+
   `<div class="items">${s.lines.map(l=>esc(l.q+'× '+l.n)).join(' · ')}</div></div>`;
  }).join('');

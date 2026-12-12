@@ -54,7 +54,7 @@ const KEY='allday-barista-done';
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}');}catch(e){return {};}};
 const store=o=>{try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}};
 let done=load();let orders=[];let seen=null;let lastDone=[];let audio=null;
-const code=s=>'#'+String(s.no||'').slice(-4);
+const code=s=>'#'+(s.seq||String(s.no||'').slice(-4));
 function beep(){try{if(!audio)return;const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;o.connect(g);g.connect(audio.destination);g.gain.setValueAtTime(.25,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.5);o.start();o.stop(audio.currentTime+.5);}catch(e){}}
 function pending(){
  const cutoff=Date.now()-90*60000;
