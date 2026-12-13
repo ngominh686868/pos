@@ -64,7 +64,10 @@ h1{margin:0;font:700 clamp(28px,4vw,40px)/1.05 'Playfair Display',serif;text-wra
 .order h2{margin:0;font-size:18px}
 .empty{color:var(--mute);font-size:14px;padding:8px 0}
 .ln{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}
-.ln .n{font-size:15px}.ln .p{font-weight:600;white-space:nowrap;text-align:right;min-width:64px}
+.ln .n{font-size:15px}
+.conebtn{margin-top:4px;height:34px;padding:0 10px;white-space:nowrap;border-radius:999px;border:1.5px solid #C98A2E;background:transparent;color:#C98A2E;font-weight:700;font-size:13px}
+.ln.isc .n{font-weight:600}
+.ctag{display:inline-block;background:#E8B86B;color:#2B1D14;font-weight:800;font-size:12px;border-radius:999px;padding:1px 8px}.ln .p{font-weight:600;white-space:nowrap;text-align:right;min-width:64px}
 .qty{display:flex;align-items:center;gap:4px}
 .qty button{width:36px;height:36px;border-radius:10px;border:1.5px solid var(--line);background:transparent;font-weight:700}
 .qty output{min-width:22px;text-align:center}
@@ -164,11 +167,13 @@ const MENU=[
  {g:'Coffee',items:[['cf-den','Vietnamese Black Coffee',149],['cf-sua','Vietnamese Brown Coffee',169],['cf-muoi','Vietnamese Salted Coffee',189,1],['cf-trung','Vietnamese Egg Coffee',189,1]]},
  {g:'Matcha',items:[['mt-latte','Matcha/Houjicha Latte',185,1],['mt-trung','Egg Cream Matcha',199,1],['mt-muoi','Salted Matcha/Houjicha',199]]},
  {g:'Cocoa',items:[['cc-sua','Milk Cocoa',179],['cc-muoi','Salted Cream Cocoa',195],['cc-trung','Egg Cream Cocoa',199,1]]},
- {g:'Snack & upgrade',items:[['bq','Bread sticks with egg cream',89],['cone','Upgrade: Edible waffle cone cup',60],['extra-egg','Extra egg cream',35]]},
+ {g:'Snack & upgrade',items:[['bq','Bread sticks with egg cream',89],['extra-egg','Extra egg cream',35]]},
  {g:'Retail – Matcha',items:[['r-mt1-50','Matcha VN 01 Ceremonial tin 50 g',630]]},
  {g:'Retail – Commercial Powder',items:[['r-egg-c','Egg topping cream powder 1 kg',921],['r-salt-c','Salted (sea salt) topping cream powder 1 kg',921]]}
 ];
 const ITEMS={};MENU.forEach(g=>g.items.forEach(([id,n,p,s])=>ITEMS[id]={id,n,p,s,g:g.g}));
+const CONE=60;['Coffee','Matcha','Cocoa'].forEach(G=>MENU.find(g=>g.g===G).items.forEach(([id,n,p,s])=>ITEMS[id+'@cone']={id:id+'@cone',n:n+' — CONE CUP',p:p+CONE,s,g:G,base:id}));
+ITEMS['cone']={id:'cone',n:'Upgrade: Edible waffle cone cup',p:CONE,g:'Snack & upgrade'};
 function W(s){const d=new Date(+s.ts);return isNaN(d)?String(s.when):localDay(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes());}
 const DRINK_GROUPS=['Coffee','Matcha','Cocoa','Custom drink'];
 const $=s=>document.querySelector(s);
@@ -195,7 +200,7 @@ function totals(){
 }
 function render(){
  const ids=Object.keys(cart);
- $('#lines').innerHTML=ids.length?ids.map(id=>{const it=ITEMS[id];return `<div class="ln"><div class="n">${it.n}</div><div class="qty"><button type="button" data-dec="${id}" aria-label="Remove one ${it.n}">−</button><output>${cart[id]}</output><button type="button" data-add="${id}" aria-label="Add one ${it.n}">+</button></div><div class="p">${peso(it.p*cart[id])}</div></div>`}).join(''):'<div class="empty">Tap items on the menu to start an order.</div>';
+ $('#lines').innerHTML=ids.length?ids.map(id=>{const it=ITEMS[id];const sw=ITEMS[id+'@cone']?`<button type="button" class="conebtn" data-cone="${id}">🧇 Make 1 cone +₱${CONE}</button>`:it.base?`<button type="button" class="conebtn" data-uncone="${id}">↩ Back to cup</button>`:'';return `<div class="ln${it.base?' isc':''}"><div class="n">${it.base?'<span class="ctag">CONE</span> ':''}${it.n.replace(' — CONE CUP','')}${sw?'<br>'+sw:''}</div><div class="qty"><button type="button" data-dec="${id}" aria-label="Remove one ${it.n}">−</button><output>${cart[id]}</output><button type="button" data-add="${id}" aria-label="Add one ${it.n}">+</button></div><div class="p">${peso(it.p*cart[id])}</div></div>`}).join(''):'<div class="empty">Tap items on the menu to start an order.</div>';
  const t=totals();$('#total').textContent=peso(t.total);
  const cash=Number($('#cash').value)||0;
  $('#cashrow').hidden=$('#changerow').hidden=pay!=='Cash';
@@ -205,6 +210,7 @@ function render(){
 }
 document.addEventListener('click',e=>{
  const a=e.target.closest('[data-add]');if(a){const id=a.dataset.add;cart[id]=(cart[id]||0)+1;render();return;}
+ const cb=e.target.closest('[data-cone],[data-uncone]');if(cb){const from=cb.dataset.cone||cb.dataset.uncone;const to=cb.dataset.cone?from+'@cone':ITEMS[from].base;if(cart[from]>0){if(--cart[from]<=0)delete cart[from];cart[to]=(cart[to]||0)+1;}render();return;}
  const d=e.target.closest('[data-dec]');if(d){const id=d.dataset.dec;if(--cart[id]<=0)delete cart[id];render();return;}
  const p=e.target.closest('[data-pay]');if(p){pay=p.dataset.pay;document.querySelectorAll('[data-pay]').forEach(b=>b.setAttribute('aria-pressed',b===p));render();return;}
  const v=e.target.closest('[data-void]');if(v){voidSale(v.dataset.void);}
