@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ALL DAY – Khuyến mãi</title>
+<style>
+:root{color-scheme:light;--bg:#F7F1E8;--card:#fff;--ink:#2B1D14;--mute:#6B5646;--line:#E2D5C5;--acc:#4E7A4A;--bad:#B3261E}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif}
+header{padding:14px 16px;border-bottom:2px solid var(--ink);display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:end}
+h1{margin:0;font-size:22px}
+.sub{color:var(--mute);font-size:14px}
+main{padding:16px;display:flex;flex-direction:column;gap:12px;max-width:760px}
+button,input,select{font:inherit;color:inherit}
+.btn{height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-weight:700;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.bad{color:var(--bad);border-color:var(--bad)}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.card.off{opacity:.6}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.name{font-size:18px;font-weight:800}
+.pill{border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;background:#EFE6DA}
+.pill.on{background:#DDEED9;color:#24522A}
+form{background:var(--card);border:1.5px solid var(--acc);border-radius:14px;padding:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+form .full{grid-column:1/-1}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+label input,label select{height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:#fff;font-size:16px;color:var(--ink)}
+.chk{flex-direction:row;align-items:center;gap:8px;font-size:15px;color:var(--ink)}
+.msg{min-height:20px;font-size:14px}
+@media(max-width:520px){form{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+<div><h1>ALL DAY · Chương trình khuyến mãi</h1><div class="sub">Tạo, bật/tắt khuyến mãi. Thay đổi áp dụng cho mọi máy bán hàng trong ~1 phút. <span id="state">Đang tải…</span></div></div>
+<button class="btn pri" type="button" id="new">+ Tạo khuyến mãi</button>
+</header>
+<main>
+<form id="f" hidden>
+ <label class="full">Tên chương trình (in trên phiếu)<input name="name" required maxlength="40" placeholder="VD: Buy 2 get free bread sticks"></label>
+ <label class="full">Loại khuyến mãi
+  <select name="type">
+   <option value="free">Tặng món (miễn phí)</option>
+   <option value="pct">Giảm % trên đơn</option>
+   <option value="amt">Giảm số tiền cố định (₱)</option>
+  </select></label>
+ <label data-t="free">Món được tặng<select name="item"></select></label>
+ <label data-t="free">Số lượng tặng<input name="qty" type="number" min="1" value="1"></label>
+ <label data-t="free" class="full">Cứ mỗi bao nhiêu ly thì tặng 1 lần (0 = chỉ tặng 1 lần/đơn)<input name="per" type="number" min="0" value="2"></label>
+ <label data-t="pct">Giảm bao nhiêu %<input name="pct" type="number" min="1" max="100" value="10"></label>
+ <label data-t="amt">Giảm bao nhiêu ₱<input name="amt" type="number" min="1" value="20"></label>
+ <label>Đơn tối thiểu: số ly<input name="minDrinks" type="number" min="0" value="2"></label>
+ <label>Đơn tối thiểu: số tiền ₱<input name="minAmount" type="number" min="0" value="0"></label>
+ <label>Giờ bắt đầu mỗi ngày<input name="from" type="time" value="10:00"></label>
+ <label>Giờ kết thúc mỗi ngày<input name="to" type="time" value="21:00"></label>
+ <label>Từ ngày<input name="dateFrom" type="date"></label>
+ <label>Đến ngày<input name="dateTo" type="date"></label>
+ <label class="full">Giới hạn số lượt áp dụng mỗi ngày (0 = không giới hạn)<input name="cap" type="number" min="0" value="25"></label>
+ <label class="chk full"><input name="active" type="checkbox" checked> Đang bật</label>
+ <div class="row full"><button class="btn" type="button" id="cancel">Huỷ</button><button class="btn pri" type="submit">Lưu khuyến mãi</button></div>
+ <div class="msg full" id="fmsg" role="status"></div>
+</form>
+<div id="list"></div>
+</main>
+<script>
+{
+const API='https://script.google.com/macros/s/AKfycbxG4Y0sxS_vtw5wp6A-DIsaUKUJaW4SqlhtAW5ntnr-ml3pmGmmJIfY9p8zsyBhWDeScA/exec';
+const ITEMS=[['bq','Bread sticks with egg cream',89],['extra-egg','Extra egg cream',35],['cf-den','Vietnamese Black Coffee',149],['cf-sua','Vietnamese Brown Coffee',169],['cf-muoi','Vietnamese Salted Coffee',189],['cf-trung','Vietnamese Egg Coffee',189],['mt-latte','Matcha/Houjicha Latte',185],['mt-trung','Egg Cream Matcha',199],['mt-muoi','Salted Matcha/Houjicha',199],['cc-sua','Milk Cocoa',179],['cc-muoi','Salted Cream Cocoa',195],['cc-trung','Egg Cream Cocoa',199]];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let promos=[];let editing=null;
+const f=$('#f');
+f.item.innerHTML=ITEMS.map(([id,n,p])=>`<option value="${id}">${esc(n)} (₱${p})</option>`).join('');
+function showType(){const t=f.type.value;f.querySelectorAll('[data-t]').forEach(el=>el.hidden=el.dataset.t!==t);}
+f.type.addEventListener('change',showType);
+function describe(p){
+ const it=ITEMS.find(x=>x[0]===p.item);
+ const what=p.type==='free'?`Tặng ${p.qty}× ${it?it[1]:p.item}${p.per>0?` cho mỗi ${p.per} ly`:' (1 lần/đơn)'}`:p.type==='pct'?`Giảm ${p.pct}% tổng đơn`:`Giảm ₱${p.amt}`;
+ const cond=[p.minDrinks>0?`từ ${p.minDrinks} ly`:'',p.minAmount>0?`đơn từ ₱${p.minAmount}`:''].filter(Boolean).join(', ');
+ return `${what}${cond?' · điều kiện: '+cond:''} · ${p.from}–${p.to}${p.dateFrom||p.dateTo?` · ${p.dateFrom||'…'} → ${p.dateTo||'…'}`:''} · ${p.cap>0?`tối đa ${p.cap} lượt/ngày`:'không giới hạn lượt'}`;
+}
+function render(){
+ $('#list').innerHTML=promos.length?promos.map(p=>`<div class="card${p.active?'':' off'}"><div class="row"><span class="name">${esc(p.name)}</span><span class="pill${p.active?' on':''}">${p.active?'ĐANG BẬT':'Đang tắt'}</span></div><div class="sub">${esc(describe(p))}</div><div class="row" style="justify-content:flex-start"><button class="btn" type="button" data-tog="${p.id}">${p.active?'Tắt':'Bật'}</button><button class="btn" type="button" data-edit="${p.id}">Sửa</button><button class="btn bad" type="button" data-del="${p.id}">Xoá</button></div></div>`).join(''):'<p class="sub">Chưa có chương trình nào. Bấm “+ Tạo khuyến mãi”.</p>';
+}
+async function load(){try{const j=await fetch(API+'?action=promos&t='+Date.now()).then(r=>r.json());promos=j.promos||[];render();$('#state').textContent='';}catch(e){$('#state').textContent='Không tải được – kiểm tra mạng.';}}
+async function save(){$('#state').textContent='Đang lưu…';try{const j=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'savepromos',promos})}).then(r=>r.json());if(!j.ok)throw 0;$('#state').textContent='Đã lưu ✓';}catch(e){$('#state').textContent='Lưu KHÔNG thành công – thử lại.';}render();}
+function openForm(p){editing=p?p.id:null;f.hidden=false;const d=p||{name:'',type:'free',item:'bq',qty:1,per:2,pct:10,amt:20,minDrinks:2,minAmount:0,from:'10:00',to:'21:00',dateFrom:'',dateTo:'',cap:25,active:true};
+ for(const k of ['name','type','item','qty','per','pct','amt','minDrinks','minAmount','from','to','dateFrom','dateTo','cap'])f[k].value=d[k]??'';f.active.checked=!!d.active;showType();$('#fmsg').textContent='';f.scrollIntoView({behavior:'smooth'});f.name.focus();}
+$('#new').addEventListener('click',()=>openForm(null));
+$('#cancel').addEventListener('click',()=>{f.hidden=true;});
+f.addEventListener('submit',e=>{e.preventDefault();
+ const n=x=>Math.max(0,Number(f[x].value)||0);
+ const p={id:editing||('p'+Date.now().toString(36)),name:f.name.value.trim(),type:f.type.value,item:f.item.value,qty:Math.max(1,n('qty')),per:n('per'),pct:Math.min(100,Math.max(1,n('pct'))),amt:Math.max(1,n('amt')),minDrinks:n('minDrinks'),minAmount:n('minAmount'),from:f.from.value||'00:00',to:f.to.value||'23:59',dateFrom:f.dateFrom.value,dateTo:f.dateTo.value,cap:n('cap'),active:f.active.checked};
+ if(!p.name){$('#fmsg').textContent='Hãy nhập tên chương trình.';return;}
+ if(p.type==='free'&&p.per>0&&p.minDrinks<p.per)p.minDrinks=p.per;
+ const i=promos.findIndex(x=>x.id===p.id);if(i>=0)promos[i]=p;else promos.push(p);
+ f.hidden=true;save();});
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-tog]');if(t){const p=promos.find(x=>x.id===t.dataset.tog);p.active=!p.active;save();return;}
+ const ed=e.target.closest('[data-edit]');if(ed){openForm(promos.find(x=>x.id===ed.dataset.edit));return;}
+ const d=e.target.closest('[data-del]');if(d){const p=promos.find(x=>x.id===d.dataset.del);if(window.confirm('Xoá chương trình "'+p.name+'"?')){promos=promos.filter(x=>x.id!==p.id);save();}}
+});
+load();
+}
+</script>
+</body>
+</html>

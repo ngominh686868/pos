@@ -33,7 +33,7 @@ h1{margin:0;font:700 clamp(28px,4vw,40px)/1.05 'Playfair Display',serif;text-wra
 </style>
 <div class="band">
 <header>
-<div><h1>Ecogood – Sales &amp; Receipts</h1><div class="sub">World Bazaar Festival 2026 · prices in PHP · <a href="barista.html" target="_blank" style="color:inherit">Barista screen</a> · <a href="payments.html" target="_blank" style="color:inherit">Payment check</a></div></div>
+<div><h1>Ecogood – Sales &amp; Receipts</h1><div class="sub">World Bazaar Festival 2026 · prices in PHP · <a href="barista.html" target="_blank" style="color:inherit">Barista screen</a> · <a href="payments.html" target="_blank" style="color:inherit">Payment check</a> · <a href="promos.html" target="_blank" style="color:inherit">Promotions</a></div></div>
 <div id="dbstate">Connecting…</div>
 </header>
 </div>
@@ -65,6 +65,8 @@ h1{margin:0;font:700 clamp(28px,4vw,40px)/1.05 'Playfair Display',serif;text-wra
 .empty{color:var(--mute);font-size:14px;padding:8px 0}
 .ln{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}
 .ln .n{font-size:15px}
+.promobtn{height:44px;border-radius:12px;border:2px dashed #B3261E;background:#FFF4F2;color:#B3261E;font-weight:800;font-size:15px;text-align:left;padding:0 12px}
+.ln.promo .n{color:#B3261E;font-weight:700}
 .conebtn{margin-top:4px;height:34px;padding:0 10px;white-space:nowrap;border-radius:999px;border:1.5px solid #C98A2E;background:transparent;color:#C98A2E;font-weight:700;font-size:13px}
 .ln.isc .n{font-weight:600}
 .ctag{display:inline-block;background:#E8B86B;color:#2B1D14;font-weight:800;font-size:12px;border-radius:999px;padding:1px 8px}.ln .p{font-weight:600;white-space:nowrap;text-align:right;min-width:64px}
@@ -87,6 +89,7 @@ h1{margin:0;font:700 clamp(28px,4vw,40px)/1.05 'Playfair Display',serif;text-wra
 <aside class="order" aria-label="Current order">
 <div class="row"><h2>Current order</h2><button class="ghost" id="clear" type="button">Clear</button></div>
 <div id="lines"></div>
+<div id="promos" style="display:flex;flex-direction:column;gap:6px"></div>
 <div class="row"><label for="disc">Discount (₱)</label><input id="disc" type="number" inputmode="numeric" min="0" step="1" value="0"></div>
 <div class="row"><span>Total</span><span class="total" id="total">₱0</span></div>
 <div class="pay" role="group" aria-label="Payment method">
@@ -178,7 +181,7 @@ function W(s){const d=new Date(+s.ts);return isNaN(d)?String(s.when):localDay(d)
 const DRINK_GROUPS=['Coffee','Matcha','Cocoa','Custom drink'];
 const $=s=>document.querySelector(s);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const peso=n=>'₱'+(Math.round(n*100)/100).toLocaleString('en-PH',{maximumFractionDigits:2});
+const peso=n=>(n<0?'−':'')+'₱'+(Math.round(Math.abs(n)*100)/100).toLocaleString('en-PH',{maximumFractionDigits:2});
 const pad=n=>String(n).padStart(2,'0');
 const saveFile=(name,data,type)=>{const u=URL.createObjectURL(new Blob(['\ufeff'+data],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);};
 const localDay=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -189,19 +192,31 @@ const QR={GCash:{get img(){return qrURL('GCash')},name:'GCash · RO****E A** R.'
 function bigQR(pay,amt){const q=QR[pay];if(!q)return;const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:60;background:#fff;color:#2B1D14;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;text-align:center';d.innerHTML=`<div style="font:700 22px system-ui">${esc(q.name)}</div><img src="${q.img}" alt="Payment QR code" style="width:min(80vw,60vh);height:auto;image-rendering:pixelated"><div style="font:800 34px system-ui">Pay ${esc(peso(amt))}</div><div style="font:16px system-ui;color:#6B5646">Show the success screen to our staff · Tap anywhere to close</div>`;d.addEventListener('click',()=>d.remove());document.body.appendChild(d);}
 const API='https://script.google.com/macros/s/AKfycbxG4Y0sxS_vtw5wp6A-DIsaUKUJaW4SqlhtAW5ntnr-ml3pmGmmJIfY9p8zsyBhWDeScA/exec';
 let cart={};let pay='Cash';let db=null;let sales=[];let unsub=null;let last=null;
+let PROMOS=[];let applied={};
+async function loadPromos(){try{const j=await fetch(API+'?action=promos&t='+Date.now()).then(r=>r.json());PROMOS=j.promos||[];render();}catch(e){}}
+const hhmm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+function promoUses(p){const today=localDay(new Date());return sales.filter(s=>s.day===today&&!s.void&&s.lines.some(l=>String(l.id).endsWith('#promo-'+p.id)||l.id==='promo-'+p.id)).length;}
+function baseTotals(){let sub=0,cups=0;for(const id in cart){const it=ITEMS[id];sub+=it.p*cart[id];if(DRINK_GROUPS.includes(it.g))cups+=cart[id];}return {sub,cups};}
+function eligible(p,b){if(!p.active)return false;const now=new Date(),d=localDay(now),t=hhmm(now);if(p.dateFrom&&d<p.dateFrom)return false;if(p.dateTo&&d>p.dateTo)return false;if(t<(p.from||'00:00')||t>(p.to||'23:59'))return false;if(b.cups<(Number(p.minDrinks)||0))return false;if(b.sub<(Number(p.minAmount)||0))return false;if(p.cap>0&&promoUses(p)>=p.cap)return false;if(p.type==='free'&&!ITEMS[p.item])return false;return true;}
+function promoLines(b){const out=[];for(const pid in applied){const p=PROMOS.find(x=>x.id===pid);if(!p||!eligible(p,b)){delete applied[pid];continue;}
+ if(p.type==='free'){const k=p.per>0?Math.floor(b.cups/p.per):1;if(k<1){delete applied[pid];continue;}const it=ITEMS[p.item];out.push({id:p.item+'#promo-'+p.id,n:'FREE '+it.n+' ('+p.name+')',p:0,q:k*(Number(p.qty)||1),g:it.g,pid});}
+ else{const amt=p.type==='pct'?Math.round(b.sub*Number(p.pct)/100):Math.min(Number(p.amt),b.sub);out.push({id:'promo-'+p.id,n:'Promo: '+p.name,p:-amt,q:1,g:'Promo',pid});}}
+ return out;}
 
 $('#menu').innerHTML=MENU.map(g=>`<div class="grp"><h2>${g.g}</h2><div class="grid">${g.items.map(([id,n,p,s])=>`<button type="button" class="it${s?' sig':''}" data-add="${id}"><b>${n}</b><span>${id==='cone'?'+':''}${peso(p)}</span></button>`).join('')}</div></div>`).join('')+`<div class="grp cust"><h2>Custom item (not on the menu yet)</h2><div class="cgrid"><label>Item name<input id="xn" type="text" placeholder="e.g. Matcha can 50 g"></label><label>Price \u20b1<input id="xp" type="number" min="0" step="0.5" inputmode="decimal"></label><label class="chk"><input id="xd" type="checkbox"> Is a drink (counts as 1 cup)</label><button type="button" class="go" id="xadd">Add to order</button></div></div>`;
 $('#xadd').addEventListener('click',()=>{const n=$('#xn').value.trim(),p=Number($('#xp').value);if(!n||!(p>0))return;const id=($('#xd').checked?'xd-':'x-')+n.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+p;ITEMS[id]={id,n,p,g:$('#xd').checked?'Custom drink':'Custom'};$('#xd').checked=false;cart[id]=(cart[id]||0)+1;$('#xn').value='';$('#xp').value='';render();});
 
 function totals(){
- let sub=0,cups=0;for(const id in cart){const it=ITEMS[id];sub+=it.p*cart[id];if(DRINK_GROUPS.includes(it.g))cups+=cart[id];if(id==='family')cups+=4*cart[id];}
+ const b=baseTotals();const pl=promoLines(b);let sub=b.sub,cups=b.cups;pl.forEach(l=>{sub+=l.p*l.q;if(DRINK_GROUPS.includes(l.g))cups+=l.q;});
  const disc=Math.max(0,Math.min(sub,Number($('#disc').value)||0));
- return {sub,disc,total:sub-disc,cups};
+ return {sub,disc,total:sub-disc,cups,pl};
 }
 function render(){
  const ids=Object.keys(cart);
  $('#lines').innerHTML=ids.length?ids.map(id=>{const it=ITEMS[id];const sw=ITEMS[id+'@cone']?`<button type="button" class="conebtn" data-cone="${id}">🧇 Make 1 cone +₱${CONE}</button>`:it.base?`<button type="button" class="conebtn" data-uncone="${id}">↩ Back to cup</button>`:'';return `<div class="ln${it.base?' isc':''}"><div class="n">${it.base?'<span class="ctag">CONE</span> ':''}${it.n.replace(' — CONE CUP','')}${sw?'<br>'+sw:''}</div><div class="qty"><button type="button" data-dec="${id}" aria-label="Remove one ${it.n}">−</button><output>${cart[id]}</output><button type="button" data-add="${id}" aria-label="Add one ${it.n}">+</button></div><div class="p">${peso(it.p*cart[id])}</div></div>`}).join(''):'<div class="empty">Tap items on the menu to start an order.</div>';
  const t=totals();$('#total').textContent=peso(t.total);
+ const b0=baseTotals();const el=ids.length?PROMOS.filter(p=>!applied[p.id]&&eligible(p,b0)):[];
+ $('#promos').innerHTML=t.pl.map(l=>`<div class="ln promo"><div class="n">🎁 ${l.q>1?esc(l.q)+'× ':''}${esc(l.n)}</div><div><button type="button" class="ghost" data-unpromo="${esc(l.pid)}" style="height:36px;padding:0 10px">Remove</button></div><div class="p">${peso(l.p*l.q)}</div></div>`).join('')+el.map(p=>`<button type="button" class="promobtn" data-promo="${esc(p.id)}">🎁 Apply promo: ${esc(p.name)}</button>`).join('');
  const cash=Number($('#cash').value)||0;
  $('#cashrow').hidden=$('#changerow').hidden=pay!=='Cash';
  const qb=$('#qrbox');if(QR[pay]){qb.hidden=false;qb.style.display='flex';if($('#qrimg').dataset.k!==pay){$('#qrimg').src=QR[pay].img;$('#qrimg').dataset.k=pay;}$('#qrname').textContent=QR[pay].name;$('#qramt').textContent=peso(t.total);}else{qb.hidden=true;qb.style.display='none';}
@@ -210,6 +225,8 @@ function render(){
 }
 document.addEventListener('click',e=>{
  const a=e.target.closest('[data-add]');if(a){const id=a.dataset.add;cart[id]=(cart[id]||0)+1;render();return;}
+ const pa=e.target.closest('[data-promo]');if(pa){applied[pa.dataset.promo]=true;render();return;}
+ const pu=e.target.closest('[data-unpromo]');if(pu){delete applied[pu.dataset.unpromo];render();return;}
  const cb=e.target.closest('[data-cone],[data-uncone]');if(cb){const from=cb.dataset.cone||cb.dataset.uncone;const to=cb.dataset.cone?from+'@cone':ITEMS[from].base;if(cart[from]>0){if(--cart[from]<=0)delete cart[from];cart[to]=(cart[to]||0)+1;}render();return;}
  const d=e.target.closest('[data-dec]');if(d){const id=d.dataset.dec;if(--cart[id]<=0)delete cart[id];render();return;}
  const p=e.target.closest('[data-pay]');if(p){pay=p.dataset.pay;document.querySelectorAll('[data-pay]').forEach(b=>b.setAttribute('aria-pressed',b===p));render();return;}
@@ -217,7 +234,7 @@ document.addEventListener('click',e=>{
 });
 $('#disc').addEventListener('input',render);
 $('#qrimg').addEventListener('click',()=>bigQR(pay,totals().total));$('#qrbig').addEventListener('click',()=>bigQR(pay,totals().total));$('#cash').addEventListener('input',render);
-$('#clear').addEventListener('click',()=>{cart={};$('#disc').value=0;$('#cash').value='';$('#msg').textContent='';render();});
+$('#clear').addEventListener('click',()=>{cart={};applied={};$('#disc').value=0;$('#cash').value='';$('#msg').textContent='';render();});
 
 function slipText(s){
  const L=[];L.push('ALL DAY','Vietnamese Coffee · by Ecogood','World Bazaar Festival 2026','ORDER #'+(s.seq||'?'),'Receipt '+s.no,W(s),'--------------------------------');
@@ -272,10 +289,10 @@ $('#done').addEventListener('click',async()=>{
  const s={id:now.getTime().toString(36)+Math.random().toString(36).slice(2,5),
   no:'WBF-'+pad(now.getMonth()+1)+pad(now.getDate())+'-'+pad(now.getHours())+pad(now.getMinutes())+pad(now.getSeconds()),
   day:localDay(now),when:localDay(now)+' '+pad(now.getHours())+':'+pad(now.getMinutes()),ts:now.getTime(),
-  lines:Object.keys(cart).map(id=>({id,n:ITEMS[id].n,p:ITEMS[id].p,q:cart[id]})),
+  lines:Object.keys(cart).map(id=>({id,n:ITEMS[id].n,p:ITEMS[id].p,q:cart[id]})).concat(t.pl.map(l=>({id:l.id,n:l.n,p:l.p,q:l.q}))),
   sub:t.sub,disc:t.disc,total:t.total,cups:t.cups,pay,cash:pay==='Cash'?cash:0,change:pay==='Cash'&&cash>=t.total?cash-t.total:0,void:false};
  $('#done').disabled=true;$('#msg').className='msg';$('#msg').textContent='Saving…';
- try{await save(s);$('#msg').textContent='Saved '+s.no;showSlip(s);cart={};$('#disc').value=0;$('#cash').value='';render();}
+ try{await save(s);$('#msg').textContent='Saved '+s.no;showSlip(s);cart={};applied={};$('#disc').value=0;$('#cash').value='';render();}
  catch(e){$('#msg').className='msg err';$('#msg').textContent='Could not save the sale. Check the connection and try again.';render();}
 });
 $('#newo').addEventListener('click',()=>{$('#slipband').hidden=true;$('#msg').textContent='';window.scrollTo({top:0,behavior:'smooth'});});
@@ -325,7 +342,9 @@ function renderDay(){
   +`<h3 class="kh">Revenue by type</h3>`+K('Drinks & snacks',peso(rev-ret))+K('Retail & custom',peso(ret))
   +`<h3 class="kh">Payment</h3>`+K('Cash',peso(by('Cash')))+K('GCash',peso(by('GCash')))+K('GoTyme',peso(by('GoTyme')))+K('Maya',peso(by('Maya')))
   +`<h3 class="kh">E-wallet check (by Rosell)</h3>`+K('Confirmed',peso(ew.filter(s=>/^OK/.test(s.paid||'')).reduce((a,s)=>a+s.total,0)))+K('Not checked yet',peso(ew.filter(s=>!s.paid).reduce((a,s)=>a+s.total,0)))+K('Not received',peso(ew.filter(s=>/^MISSING/.test(s.paid||'')).reduce((a,s)=>a+s.total,0)));
- const cnt={};ok.forEach(s=>s.lines.forEach(l=>cnt[l.n]=(cnt[l.n]||0)+l.q));
+ const pr={};ok.forEach(s=>{const hit=new Set();s.lines.forEach(l=>{const m=String(l.id).match(/(?:#promo-|^promo-)(.+)$/);if(!m)return;const k=m[1];const nm=l.p<0?String(l.n).replace(/^Promo: /,''):(String(l.n).match(/\(([^()]*)\)$/)||[0,k])[1];pr[k]=pr[k]||{n:nm,orders:0,free:0,disc:0,rev:0};if(l.p<0)pr[k].disc+=-l.p*l.q;else pr[k].free+=l.q;hit.add(k);});hit.forEach(k=>{pr[k].orders++;pr[k].rev+=s.total;});});
+ const prk=Object.values(pr);if(prk.length)$('#kpis').innerHTML+=`<h3 class="kh">Promotions</h3>`+prk.map(x=>K(x.n,x.orders+(x.orders===1?' order':' orders'),(x.free?x.free+' free items · ':'')+(x.disc?'discount '+peso(x.disc)+' · ':'')+'order revenue '+peso(x.rev))).join('');
+ const cnt={};ok.forEach(s=>s.lines.forEach(l=>{if(l.p<0)return;cnt[l.n]=(cnt[l.n]||0)+l.q;}));
  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);const mx=top.length?top[0][1]:1;
  $('#bars').innerHTML=(top.length?'<h3 class="kh">Items sold</h3>':'')+top.map(([n,q])=>`<div class="bar"><span>${esc(n)}</span><i style="width:${Math.max(4,q/mx*100)}%"></i><span>${esc(q)}</span></div>`).join('');
  $('#rows').innerHTML=list.map(s=>`<tr class="${s.void?'void':''}"><td>${esc(W(s).slice(11))}</td><td>${s.seq?'<b style="font-size:18px">#'+esc(s.seq)+'</b><br>':''}<small>${esc(s.no)}</small></td><td>${s.lines.map(l=>esc(l.q+'× '+l.n)).join('<br>')}${s.void&&s.reason?'<br><em style="text-decoration:none;color:#B3261E">Void: '+esc(s.reason)+'</em>':''}</td><td>${esc(s.pay)}${s.pay==='Cash'?'':/^OK/.test(s.paid||'')?' <span title="Confirmed" style="color:var(--acc);font-weight:700">✓</span>':/^MISSING/.test(s.paid||'')?' <span title="Not received" style="color:#B3261E;font-weight:700">✗</span>':' <span title="Not checked" style="color:var(--mute)">…</span>'}</td><td class="num">${esc(peso(s.total))}</td><td><button type="button" class="ghost" data-void="${esc(s.id)}">${s.void?'Restore':'Void'}</button></td></tr>`).join('');
@@ -341,6 +360,7 @@ saveFile('sales-'+dayInput.value+'.csv',data,'text/csv');
 });
 
 render();renderDay();setState('Connecting…');flush().then(pull);setInterval(()=>{flush().then(pull);},20000);
+loadPromos();setInterval(loadPromos,60000);
 let base=null;async function verCheck(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());if(base===null){base=t;return;}if(t!==base&&!document.getElementById('newver')){const b=document.createElement('button');b.id='newver';b.type='button';b.textContent='New version available – tap to reload';b.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:99;height:52px;padding:0 20px;border:0;border-radius:26px;background:#B3261E;color:#fff;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.25)';b.onclick=()=>location.reload();document.body.appendChild(b);}}catch(e){}}
 verCheck();setInterval(verCheck,120000);
 }
