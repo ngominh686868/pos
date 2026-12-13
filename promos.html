@@ -67,7 +67,7 @@ label input,label select{height:44px;border:1.5px solid var(--line);border-radiu
 <script>
 {
 const API='https://script.google.com/macros/s/AKfycbxG4Y0sxS_vtw5wp6A-DIsaUKUJaW4SqlhtAW5ntnr-ml3pmGmmJIfY9p8zsyBhWDeScA/exec';
-const ITEMS=[['bq','Bread sticks with egg cream',89],['extra-egg','Extra egg cream',35],['cf-den','Vietnamese Black Coffee',149],['cf-sua','Vietnamese Brown Coffee',169],['cf-muoi','Vietnamese Salted Coffee',189],['cf-trung','Vietnamese Egg Coffee',189],['mt-latte','Matcha Latte',185],['hj-latte','Houjicha Latte',185],['mt-trung','Egg Cream Matcha',199],['mt-muoi','Salted Matcha',199],['hj-muoi','Salted Houjicha',199],['cc-sua','Milk Cocoa',179],['cc-muoi','Salted Cream Cocoa',195],['cc-trung','Egg Cream Cocoa',199]];
+const ITEMS=[['bq','Bread sticks with egg cream',89],['extra-egg','Extra egg cream',35],['cf-den','Vietnamese Black Coffee',149],['cf-sua','Vietnamese Brown Coffee',169],['cf-muoi','Vietnamese Salted Coffee',189],['cf-trung','Vietnamese Egg Coffee',189],['mt-latte','Matcha Latte',185],['hj-latte','Houjicha Latte',185],['mt-trung','Egg Cream Matcha',199],['hj-trung','Egg Cream Houjicha',199],['mt-muoi','Salted Matcha',199],['hj-muoi','Salted Houjicha',199],['cc-sua','Milk Cocoa',179],['cc-muoi','Salted Cream Cocoa',195],['cc-trung','Egg Cream Cocoa',199]];
 const $=s=>document.querySelector(s);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let promos=[];let editing=null;
